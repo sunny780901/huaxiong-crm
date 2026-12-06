@@ -1298,7 +1298,7 @@
         function applyDefaultUserPermissions(role) { renderUserPermissionControls(roleDefaultPermissions(role)); }
 
         // 前端每次發布更新此日期；後端版本由 GET 健康檢查取得，失敗時顯示 unknown，不猜測。
-        const CRM_FRONTEND_BUILD = '2026-12-06-payments';
+        const CRM_FRONTEND_BUILD = '2026-12-06-payments-fast';
         async function showCrmVersion() {
             const line = document.getElementById('crm-version-line');
             if (!line) return;
@@ -1373,7 +1373,7 @@
             // 優先使用後端簽發的 30 天憑證；失效後才再次要求密碼。
             currentUser.accessToken = readAuthSession();
             if (currentUser.accessToken) {
-                const data = await apiPost('getAll', {}, null, true);
+                const data = await apiPost('getAll', { compactCustomerLists: true }, null, true);
                 if (data) {
                     acceptAppData(data);
                     initAppUI();
@@ -1440,7 +1440,7 @@
             button.innerText = '驗證中...';
             error.classList.add('hidden');
 
-            const data = await apiPost('getAll', {}, null, true);
+            const data = await apiPost('getAll', { compactCustomerLists: true }, null, true);
             if (data) {
                 currentUser.accessCode = '';
                 acceptAppData(data);
@@ -1496,7 +1496,7 @@
             }
 
             try {
-                const data = await apiPost('getAll', {});
+                const data = await apiPost('getAll', { compactCustomerLists: true });
                 if (!data) return;
                 acceptAppData(data);
                 initAppUI();
@@ -1646,6 +1646,8 @@
             }
             document.querySelectorAll('.view-section').forEach(sec => sec.classList.add('hidden'));
             document.getElementById('view-' + viewId).classList.remove('hidden');
+            if (viewId === 'customer-list' && pendingCustomerViews.has(viewId)) renderCustomerList();
+            if (viewId === 'team-overview' && pendingCustomerViews.has(viewId)) renderTeamOverview();
             if (viewId === 'reports') requestAnimationFrame(renderSalesReports);
             if (viewId === 'price-menu') renderPriceMenu();
             window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -2139,7 +2141,17 @@
             }
         }
 
+        const pendingCustomerViews = new Set();
+
+        function deferHiddenCustomerView(viewId) {
+            const hidden = document.getElementById('view-' + viewId).classList.contains('hidden');
+            if (hidden) pendingCustomerViews.add(viewId);
+            else pendingCustomerViews.delete(viewId);
+            return hidden;
+        }
+
         function renderCustomerList() {
+            if (deferHiddenCustomerView('customer-list')) return;
             const container = document.getElementById('customer-list-container');
             const search = document.getElementById('customer-search-input').value.toLowerCase();
             const statusFilter = document.getElementById('customer-filter-status').value;
@@ -2181,6 +2193,7 @@
         }
 
         function renderTeamOverview() {
+            if (deferHiddenCustomerView('team-overview')) return;
             const customers = appData.teamCustomers || [];
             const now = new Date();
             const monthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;

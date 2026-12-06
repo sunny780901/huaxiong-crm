@@ -39,8 +39,33 @@ test('completing inspection and handover keeps legacy draft amounts out of cash 
   }
 });
 
+test('compact customer list expands without sharing editable rows and respects explicit empty or separate team lists', () => {
+  const { c, run } = harness();
+  const own = { id: 'qa-own', 姓名: '測試甲' };
+  c.acceptAppData({ customers: [own], teamCustomers: null });
+  assert.equal(run('appData.teamCustomers[0].id'), own.id);
+  run("appData.teamCustomers[0].姓名 = '測試乙'");
+  assert.equal(run('appData.customers[0].姓名'), own.姓名);
+  c.acceptAppData({ customers: [own], teamCustomers: [] });
+  assert.equal(run('appData.teamCustomers.length'), 0);
+  c.acceptAppData({ customers: [], teamCustomers: [{id: 'qa-team'}] });
+  assert.equal(run('appData.customers.length'), 0);
+  assert.equal(run('appData.teamCustomers[0].id'), 'qa-team');
+});
+
+test('a hidden customer list renders the latest data when an authorized user opens it', () => {
+  const { c, document, run } = harness();
+  run("currentUser.permissions.modules.customerList = true; appData.customers = [{id:'qa',姓名:'測試甲'}]");
+  c.renderCustomerList();
+  assert.equal(document.getElementById('customer-list-container').innerHTML, '');
+  run("appData.customers[0].姓名 = '測試乙'");
+  c.switchView('customer-list');
+  assert.match(document.getElementById('customer-list-container').innerHTML, /測試乙/);
+});
+
 test('customer search handles legacy numeric phones, empty fields, text phones and status filters', () => {
   const { c, document, run } = harness();
+  document.getElementById('view-customer-list').classList.remove('hidden');
   run(`appData.customers = [
     {id:'numeric',姓名:'QA 數字電話',電話:987654321,訪客類別:'初訪'},
     {id:'text',姓名:'QA 字串電話',電話:'0000000000',訪客類別:'回籠'},
