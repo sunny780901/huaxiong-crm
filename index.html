@@ -284,7 +284,13 @@
         .task-stage.done button{background:#0f766e}
         .task-stage button:disabled{background:#cbd5e1;color:#64748b;cursor:not-allowed}
         .task-workflow-scroll{overflow:visible;padding-bottom:.2rem}
-    </style>
+    @media(max-width:520px){
+#task-form [data-pay]{box-sizing:border-box;max-width:100%;min-width:0}
+.task-stage-controls label:has(input[type=number]){min-width:0;grid-column:1/-1}
+.task-stage-controls label input[type=number]{width:100%;box-sizing:border-box}
+.task-stage-actions{flex-wrap:wrap}
+}
+</style>
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -805,7 +811,8 @@
                             <label class="sr-only" for="task-customer-name">客戶姓名</label>
                             <input id="task-customer-name" type="text" name="客戶姓名" required="" placeholder="客戶姓名" autocomplete="off" class="min-w-0 border border-gray-300 rounded-lg p-2.5 text-sm">
                         </div>
-                        <label class="space-y-1"><span class="block text-xs font-bold text-gray-600">簽約日期</span><input type="date" name="期限" required="" class="w-full border border-gray-300 rounded-lg p-2.5 text-sm"></label>
+                        <fieldset class="sm:col-span-3 grid grid-cols-2 gap-2"><legend>拆款金額（萬元）</legend><label>下訂<input class="w-full border rounded-lg p-2" aria-label="下訂款（萬元）" type="number" min="0" max="99999999" step="0.0001" inputmode="decimal" data-pay="下訂" oninput="updatePlanTotal()"></label><label>簽約<input class="w-full border rounded-lg p-2" aria-label="簽約款（萬元）" type="number" min="0" max="99999999" step="0.0001" inputmode="decimal" data-pay="簽約" oninput="updatePlanTotal()"></label><label>對保<input class="w-full border rounded-lg p-2" aria-label="對保款（萬元）" type="number" min="0" max="99999999" step="0.0001" inputmode="decimal" data-pay="對保" oninput="updatePlanTotal()"></label><label>完稅<input class="w-full border rounded-lg p-2" aria-label="完稅款（萬元）" type="number" min="0" max="99999999" step="0.0001" inputmode="decimal" data-pay="完稅" oninput="updatePlanTotal()"></label><label>貸款<input class="w-full border rounded-lg p-2" aria-label="貸款款（萬元）" type="number" min="0" max="99999999" step="0.0001" inputmode="decimal" data-pay="貸款" oninput="updatePlanTotal()"></label><div>總價（萬元）<br><output id="plan-total">—</output></div></fieldset>
+<label class="space-y-1"><span class="block text-xs font-bold text-gray-600">簽約日期</span><input type="date" name="期限" required="" class="w-full border border-gray-300 rounded-lg p-2.5 text-sm"></label>
                         <label class="space-y-1"><span class="block text-xs font-bold text-gray-600">簽約時間</span><input type="time" name="指定時間" required="" aria-label="簽約時間" class="w-full border border-gray-300 rounded-lg p-2.5 text-sm"></label>
                         <label class="sm:col-span-2 border border-dashed border-gold-300 rounded-lg p-3 text-sm text-gray-600"><i class="fas fa-images mr-2 text-gold-600"></i>從手機相簿選擇或拍照（最多 3 張，系統會自動壓縮）<input type="file" name="照片檔案" accept="image/*" multiple class="block mt-2 w-full text-xs"></label>
                         <button id="task-submit" type="submit" class="sm:col-span-2 bg-gold-600 hover:bg-gold-700 text-white font-bold rounded-lg p-2.5 text-sm transition">儲存進度</button>
@@ -1291,7 +1298,7 @@
         function applyDefaultUserPermissions(role) { renderUserPermissionControls(roleDefaultPermissions(role)); }
 
         // 前端每次發布更新此日期；後端版本由 GET 健康檢查取得，失敗時顯示 unknown，不猜測。
-        const CRM_FRONTEND_BUILD = '2026-11-30a';
+        const CRM_FRONTEND_BUILD = '2026-12-06-payments';
         async function showCrmVersion() {
             const line = document.getElementById('crm-version-line');
             if (!line) return;
@@ -2148,6 +2155,12 @@
                 return;
             }
 
+            const dateKey = value => {
+                const m = String(value || '').match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+                return m ? Number(m[1])*10000+Number(m[2])*100+Number(m[3]) : 0;
+            };
+            const created = row => Date.parse(row.建立時間 || row.登記時間 || '') || 0;
+            filtered.sort((a,b)=>dateKey(b.訪客日期)-dateKey(a.訪客日期) || created(b)-created(a));
             container.innerHTML = filtered.map(c => `
                 <div class="py-3 flex justify-between items-center">
                     <div>
@@ -2676,12 +2689,22 @@
             data.戶別樓層 = String(data.戶別樓層 || '').trim();
             data.客戶姓名 = String(data.客戶姓名 || '').trim();
             data.任務內容 = [data.戶別樓層, data.客戶姓名].filter(Boolean).join('｜');
+            const plan=formPlan();
+            const existing=appData.tasks.find(row=>String(row.id)===id);
+            if(plan) data.拆款計畫=JSON.stringify(plan);
+            else if(!id || readPlan(existing) || [...document.querySelectorAll('[data-pay]')].some(i=>i.value!=='')){
+                alert('請填齊五項拆款，無款項請填 0。'); return;
+            }
             const uploaded = await uploadSelectedPhotos(formData.getAll('照片檔案'), 'tasks');
             if (uploaded === null) return;
             if (uploaded.length) data.照片 = JSON.stringify(uploaded);
             const res = await apiPost(id ? 'updateTask' : 'addTask', data, id || null);
             if (res) {
                 upsertLocalRecord('tasks', res, id);
+                if(plan && !planKeys.every(k=>readPlan(res)?.[k]===plan[k])){
+                    event.target.elements.id.value=res.id || id;
+                    alert('後端未回傳正確拆款，請保留畫面並核對後端版本。'); return;
+                }
                 resetTaskForm();
                 renderChangedModule('tasks');
                 showSaveToast(id ? '已購客進度已更新' : '已購客進度新增成功');
@@ -2691,9 +2714,10 @@
         function editTask(id) {
             const row = (appData.tasks || []).find(item => String(item.id) === String(id));
             if (!row || !canEditOwnedRecord(row, row.負責人)) return;
+            setPlanInputs(readPlan(row));
             fillRecordForm('task-form', appData.tasks, id, 'task-submit', '儲存進度修改', row.負責人);
         }
-        function resetTaskForm() { resetRecordForm('task-form', 'task-submit', '儲存進度'); }
+        function resetTaskForm() { setPlanInputs(null); resetRecordForm('task-form', 'task-submit', '儲存進度'); }
 
         function isTaskCompleted(task) {
             return ['已完成', '完成', '已取消'].includes(String(task?.狀態 || '').trim())
@@ -2734,16 +2758,43 @@
             return match[2] ? number : (number > 100000 ? number / 10000 : number);
         }
 
+        const planKeys = ['下訂','簽約','對保','完稅','貸款'];
+        const stagePlan = {下訂:'下訂',簽約:'簽約',對保:'對保',複驗:'完稅'};
+        const inYuan = wan => Math.round(Number(wan)*10000);
+        const showWan = yuan => (yuan/10000).toLocaleString('zh-TW',{maximumFractionDigits:4});
+        function readPlan(task) {
+            try {
+                const plan = JSON.parse(task?.拆款計畫 || 'null');
+                return plan && planKeys.every(k=>Number.isSafeInteger(plan[k]) && plan[k]>=0) ? plan : null;
+            } catch {return null;}
+        }
+        function formPlan() {
+            const inputs = [...document.querySelectorAll('[data-pay]')];
+            return inputs.every(i=>i.value!=='' && i.validity.valid) ? Object.fromEntries(inputs.map(i=>[i.dataset.pay,inYuan(i.value)])) : null;
+        }
+        function setPlanInputs(plan) {
+            document.querySelectorAll('[data-pay]').forEach(i=>i.value=plan ? plan[i.dataset.pay]/10000 : '');
+            updatePlanTotal();
+        }
+        function updatePlanTotal() {
+            const plan=formPlan();
+            document.getElementById('plan-total').textContent=plan ? showWan(planKeys.reduce((v,k)=>v+plan[k],0)) : '—';
+        }
         function taskPaymentSummary(task) {
             const paid = TASK_STAGES.reduce((sum, stage) => {
-                const amount = Number(normalizeTaskAmount(task[`${stage}繳款金額`]));
-                return Number.isFinite(amount) && String(task[`${stage}完成時間`] || '').trim() ? sum + amount : sum;
+                const receipt = task[stage + '實收確認'];
+                const received = receipt === '已收' || (receipt !== '未收' && task[stage + '完成時間']);
+                return received ? sum + inYuan(normalizeTaskAmount(task[stage + '繳款金額']) || 0) : sum;
             }, 0);
-            const customer = [...(appData.customers || []), ...(appData.teamCustomers || [])].find(row => String(row.id) === String(task.客戶ID || ''));
-            const total = customer ? dealAmountInWan(customer.成交總價) : null;
-            const round = value => Math.round(value * 100) / 100;
-            if (total === null) return `已繳 ${round(paid)} 萬｜尚欠：總價未填`;
-            return `已繳 ${round(paid)} 萬｜尚欠 ${round(Math.max(total - paid, 0))} 萬（總價 ${round(total)} 萬）`;
+            const plan=readPlan(task);
+            if(!plan){
+                const c=[...(appData.customers||[]),...(appData.teamCustomers||[])].find(r=>task.客戶ID && String(r.id)===String(task.客戶ID));
+                const total=c ? dealAmountInWan(c.成交總價) : null;
+                return '自備款已繳 '+showWan(paid)+' 萬｜總價 '+(total==null?'待補':total+' 萬')+'｜貸款待補｜尚欠待核對';
+            }
+            const total=planKeys.reduce((v,k)=>v+plan[k],0);
+            const balance=total-plan.貸款-paid;
+            return '總價 '+showWan(total)+' 萬｜貸款 '+showWan(plan.貸款)+' 萬｜自備款已繳 '+showWan(paid)+' 萬｜尚欠 '+showWan(Math.max(0,balance))+' 萬'+(balance<0?'｜溢繳 '+showWan(-balance)+' 萬':'');
         }
 
         function normalizeTaskUnitKey(value) {
@@ -2792,7 +2843,9 @@
                     const stageTime = isDeposit ? '' : normalizeTaskTime(t[`${stage}時間`] || (stage === '簽約' ? t.指定時間 : ''));
                     const stageDateTime = isDeposit ? stageDate : (stageDate && stageTime ? `${stageDate}T${stageTime.slice(0, 5)}` : '');
                     const storedAmount = normalizeTaskAmount(t[`${stage}繳款金額`]);
-                    const amount = isDeposit && storedAmount === '' && !finishedAt ? String(DEFAULT_DEPOSIT_AMOUNT) : storedAmount;
+                    const plan=readPlan(t);
+                    const expected=plan && stagePlan[stage] ? plan[stagePlan[stage]]/10000 : null;
+                    const amount = storedAmount==='' && expected!==null && !finishedAt ? String(expected) : isDeposit && storedAmount === '' && !finishedAt ? String(DEFAULT_DEPOSIT_AMOUNT) : storedAmount;
                     const previousStage = index > 0 ? TASK_STAGES[index - 1] : '';
                     const previousDone = index === 0 || Boolean(t[`${previousStage}完成時間`]) || (previousStage === DEPOSIT_STAGE && isBlankDeposit(t));
                     if (isDeposit && isBlankDeposit(t) && !canOperate) {
@@ -2800,8 +2853,8 @@
                     }
                     const inputBase = `task-${String(t.id).replace(/[^a-zA-Z0-9_-]/g, '')}-${index}`;
                     const action = canOperate
-                        ? `<span class="task-stage-datetime-wrap"><input id="${inputBase}-date" type="date" value="${escapeHtml(stageDate)}" aria-label="${stage}日期">${isDeposit ? '' : `<input id="${inputBase}-time" type="time" value="${escapeHtml(stageTime)}" aria-label="${stage}時間">`}</span><input id="${inputBase}-amount" type="number" min="0" step="0.01" value="${escapeHtml(amount)}" placeholder="金額（萬）" aria-label="${stage}繳款金額（萬）"><span class="task-stage-actions"><button class="task-save" type="button" ${crmActionAttributes('saveTaskStage', t.id,stage,index,false)}>儲存</button><button type="button" ${previousDone ? '' : 'disabled'} ${crmActionAttributes('saveTaskStage', t.id,stage,index,true)}>${finishedAt ? '更新' : '完成'}</button></span>`
-                        : `<span class="task-stage-datetime text-xs text-gray-600">${stageDateTime ? escapeHtml(stageDateTime.replace('T', ' ')) : (isDeposit ? '未填日期' : '未填日期時間')}</span><span class="text-xs text-gray-600">${amount === '' ? '未填金額' : `${escapeHtml(amount)} 萬`}</span><span class="text-xs font-bold ${finishedAt ? 'text-emerald-700' : 'text-gray-400'}">${finishedAt ? '已完成' : '未完成'}</span>`;
+                        ? `<span class="task-stage-datetime-wrap"><input id="${inputBase}-date" type="date" value="${escapeHtml(stageDate)}" aria-label="${stage}日期">${isDeposit ? '' : `<input id="${inputBase}-time" type="time" value="${escapeHtml(stageTime)}" aria-label="${stage}時間">`}</span>${stagePlan[stage] ? `<label class="text-xs">${expected===null?'':('應繳 '+expected+' 萬｜')}實收累計（萬）<input id="${inputBase}-amount" type="number" min="0" step="0.0001" inputmode="decimal" value="${escapeHtml(amount)}" aria-label="${stage}實收累計（萬）"></label>` : ''}<span class="task-stage-actions"><button class="task-save" type="button" ${crmActionAttributes('saveTaskStage', t.id,stage,index,false)}>儲存</button>${stagePlan[stage] && !finishedAt ? `<button type="button" ${crmActionAttributes('saveTaskStage',t.id,stage,index,false,true)}>登錄實收</button>` : ''}<button type="button" ${previousDone ? '' : 'disabled'} ${crmActionAttributes('saveTaskStage', t.id,stage,index,true)}>${finishedAt ? '更新' : '完成'}</button></span>`
+                        : `<span class="task-stage-datetime text-xs text-gray-600">${stageDateTime ? escapeHtml(stageDateTime.replace('T', ' ')) : (isDeposit ? '未填日期' : '未填日期時間')}</span>${stagePlan[stage] ? `<span class="text-xs text-gray-600">${amount === '' ? '未填金額' : `${escapeHtml(amount)} 萬`}</span>` : ''}<span class="text-xs font-bold ${finishedAt ? 'text-emerald-700' : 'text-gray-400'}">${finishedAt ? '已完成' : '未完成'}</span>`;
                     return `<div class="task-stage ${finishedAt ? 'done' : ''}"><span class="task-stage-name">${index + 1}. ${stage}</span><div class="task-stage-controls">${action}</div></div>`;
                 }).join('');
                 return `<article class="task-card text-sm">
@@ -2815,7 +2868,7 @@
             }).join('');
         }
 
-        async function saveTaskStage(id, stage, index, markComplete) {
+        async function saveTaskStage(id, stage, index, markComplete, receive=false) {
             const row = (appData.tasks || []).find(item => String(item.id) === String(id));
             if (!row || !canEditOwnedRecord(row, row.負責人) || TASK_STAGES[index] !== stage) return;
             const inputBase = `task-${String(id).replace(/[^a-zA-Z0-9_-]/g, '')}-${index}`;
@@ -2828,16 +2881,20 @@
                 alert(isDeposit ? '請填寫下訂日期。' : `請填寫${stage}日期與時間。`);
                 return;
             }
-            if ((markComplete && amountText === '') || (amountText !== '' && (!Number.isFinite(Number(amountText)) || Number(amountText) < 0))) {
+            if (((markComplete || receive) && stagePlan[stage] && amountText === '') || (amountText !== '' && (!Number.isFinite(Number(amountText)) || Number(amountText) < 0))) {
                 alert(`請填寫${stage}的繳款金額，單位為「萬」。無繳款請填 0。`);
                 return;
             }
             const alreadyDone = Boolean(row[`${stage}完成時間`]);
             const actionText = markComplete ? (alreadyDone ? '更新完成資料' : '標記完成') : (isDeposit ? '儲存日期' : '儲存日期時間');
-            if (!confirm(`確定${actionText}「${stage}」？\n${isDeposit ? '日期' : '日期時間'}：${dateTimeText.replace('T', ' ')}${amountText === '' ? '' : `\n繳款金額：${Number(amountText).toLocaleString('zh-TW')} 萬`}`)) return;
+            if (receive && !stagePlan[stage]) return;
+            const receipt = stagePlan[stage] && (receive || markComplete || alreadyDone || row[stage+'實收確認']==='已收');
+            if (amountText!=='' && (!Number.isSafeInteger(inYuan(amountText)) || !document.getElementById(`${inputBase}-amount`).validity.valid)) {alert('請輸入有效金額，精確至元。');return;}
+            if (!confirm(`確定${receipt?'登錄實收累計並'+actionText:actionText}「${stage}」？\n${isDeposit ? '日期' : '日期時間'}：${dateTimeText.replace('T', ' ')}${amountText === '' ? '' : `\n繳款金額：${Number(amountText).toLocaleString('zh-TW')} 萬`}`)) return;
             const payload = isDeposit
                 ? { stage, date: dateText, amount: amountText === '' ? null : Number(amountText), complete: markComplete }
                 : { stage, dateTime: dateTimeText, amount: amountText === '' ? null : Number(amountText), complete: markComplete };
+            if(receive) payload.receive=true;
             const result = await apiPost('advanceTaskStage', payload, id);
             if (!result) return;
             upsertLocalRecord('tasks', result, id);
@@ -2849,7 +2906,7 @@
             const expectedDate = dateTimeText.slice(0, 10);
             const expectedTime = dateTimeText.slice(11, 16);
             const amountSaved = amountText === '' || (savedAmount !== '' && Number(savedAmount) === Number(amountText));
-            if (savedDate !== expectedDate || (!isDeposit && savedTime !== expectedTime) || !amountSaved) {
+            if ((receive && savedRow?.[stage+'實收確認']!=='已收') || savedDate !== expectedDate || (!isDeposit && savedTime !== expectedTime) || !amountSaved) {
                 alert(`${stage}資料未完整寫入，請不要重複操作並通知專案經理。\n日期：${savedDate || '未寫入'}\n時間：${savedTime || '未寫入'}\n金額：${savedAmount === '' ? '未寫入' : `${savedAmount} 萬`}`);
                 return;
             }

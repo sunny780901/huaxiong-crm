@@ -24,6 +24,21 @@ function harness() {
   return { c, document, elements, run: code => vm.runInContext(code, c) };
 }
 
+test('completing inspection and handover keeps legacy draft amounts out of cash received', () => {
+  const { c } = harness();
+  const plan = { 下訂: 100000, 簽約: 1330000, 對保: 700000, 完稅: 700000, 貸款: 11320000 };
+  const task = { 拆款計畫: JSON.stringify(plan), 下訂完成時間: '2026-09-27', 下訂繳款金額: 10 };
+  for (const stage of ['驗屋', '交屋']) {
+    const row = { ...task, [stage + '繳款金額']: 70 };
+    assert.match(c.taskPaymentSummary(row), /尚欠 273 萬/);
+    row[stage + '完成時間'] = '2026-11-18';
+    row[stage + '實收確認'] = '未收';
+    assert.match(c.taskPaymentSummary(row), /自備款已繳 10 萬｜尚欠 273 萬/);
+    delete row[stage + '實收確認'];
+    assert.match(c.taskPaymentSummary(row), /自備款已繳 80 萬｜尚欠 203 萬/);
+  }
+});
+
 test('customer search handles legacy numeric phones, empty fields, text phones and status filters', () => {
   const { c, document, run } = harness();
   run(`appData.customers = [
