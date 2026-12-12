@@ -82,7 +82,7 @@ let db=first,STOCK=first.inventory||{units:[],parking:[],warning:'房車查詢�
 let lastSaved='';
 const logs=[];
 function take(s){
- if(s.actor!==first.actor||s.staff!==first.staff||JSON.stringify(s.modules)!==JSON.stringify(rights)){window.parent.location.reload();throw Error('登入或權限已變更。')}
+ if(s.actor!==first.actor||s.staff!==first.staff||!s.modules||Object.keys({...s.modules,...rights}).some(key=>s.modules[key]!==rights[key])){window.parent.location.reload();throw Error('登入或權限已變更。')}
  db=s;db.receipts=logs;STOCK=s.inventory||{units:[],parking:[],warning:'未開放查詢'};renewStock()
 }
 function renewStock(){
@@ -185,7 +185,7 @@ function more(){
  return head('更多功能','華雄天地 ・ '+e(mine()))+'<div class="cols"><section class="panel pad stack"><h2>現場接待</h2><div class="modules">'+button('資料待補 '+unfinished().length,'page','pending')+Object.keys(oldPages).filter(canOpen).map((k)=>original(({'customer-form':'完整登記','customer-list':'客戶名單',appointments:'預約清單',tasks:'已購與交屋',maintenance:'維修通報',schedule:'排班管理','price-menu':'現場價目表'})[k],k)).join('')+'</div></section><section class="panel pad stack"><h2>我的帳號</h2>'+summary(mine(),db.updated+' 最後同步')+button('原 CRM 首頁','classic')+button('操作說明','help')+button('登出 CRM','logout')+'</section></div>'
 }
 function help(){
- dialog('現場操作說明','<div class="stack">'+summary('查客戶或房車','輸入稱呼、電話末四碼、戶別、車號或功能。房車只供查詢，請核對資料時間。')+summary('來人登記','先填稱呼即可儲存。從待補資料完成日報欄位。來電或預約要確認到場，才算來人。')+summary('接續紀錄','同號先核對本人再選回籠。舊預約首次串聯請核對歸屬。草稿只保留在本頁，切換帳號請先登出。')+summary('儲存與更正','收到伺服器回覆才顯示已儲存。遇到待核對請保留操作編號，勿重送。日報核對為自己的紀錄，正式日報以原匯出回執為準。')+'</div>')
+ dialog('現場操作說明','<div class="stack">'+(canTeam()?summary('查全組或個人','今日搜尋和客戶頁預設查全組，可切換我的客戶。全組以每筆來訪列出，待辦與個人日報只算自己。'):'' )+summary('查客戶或房車','輸入稱呼、電話末四碼、戶別、車號或功能。房車只供查詢，請核對資料時間。')+summary('來人登記','先填稱呼即可儲存。從待補資料完成日報欄位。來電或預約要確認到場，才算來人。')+summary('接續紀錄','同號先核對本人再選回籠。舊預約首次串聯請核對歸屬。草稿只保留在本頁，切換帳號請先登出。')+summary('儲存與更正','收到伺服器回覆才顯示已儲存。遇到待核對請保留操作編號，勿重送。日報核對為自己的紀錄，正式日報以原匯出回執為準。')+'</div>')
 }
 
 const $=s=>document.querySelector(s);
@@ -216,6 +216,7 @@ function fail(msg){
  if($('#modal').open){$('#error').hidden=false;$('#error').textContent=msg;$('#modal').scrollTop=0}else notice(msg)
 }
 function go(page){
+ if(page==='clients')teamMode=false;
  closeDialog();filter='all';active=page;search='';if(page==='match')resetLookup();draw();window.scrollTo(0,0)
 }
 function draw(){
@@ -258,9 +259,9 @@ function home(){
  return `<section class="panel hero front"><img class="art" alt="" src="${sky}"><div class="portal">
  <div class="row date">${ico('cal','sm')}${date}　·　${e(mine())}</div>
  <div class="welcome"><h1>今日待辦 <em>${all.length}</em></h1><p>${e(title)}</p></div>
- <div class="search universal">${ico('search')}<input id="universal" type="search" autocomplete="off" placeholder="姓名、電話末四碼、戶別、車位或功能" aria-label="搜尋客戶、房車與功能" maxlength="60"></div></div></section>
+ <div class="search universal">${ico('search')}<input id="universal" type="search" autocomplete="off" placeholder="${canTeam()?'全組姓名、電話末四碼、戶別或車位':'姓名、電話末四碼、戶別、車位或功能'}" aria-label="搜尋客戶、房車與功能" maxlength="60"></div></div></section>
  <section class="panel shortcuts">${button('來客登記','new','','primary','pen')}${button('來電快記','call','','','call')}${button('預約賞屋','reserve','','','cal')}${button('查房車','page','match','','room')}</section>
- ${port.manager?'<div class="pair" style="margin:12px 0">'+button('主管首頁','classic','','','home')+button('主管報表','old','reports','','clipboard')+'</div>':''}
+ ${port.manager?'<div class="hx-manager">'+(canTeam()?button('全組客戶','scope','team','','users'):'')+button('主管首頁','classic','','','home')+button('主管報表','old','reports','','clipboard')+'</div><small class="hx-direct">主管首頁與主管報表會開啟原 CRM，按「回現場首頁」即可返回。</small>':''}
  <section id="found" class="panel pad stack" aria-live="polite" hidden></section>
  <div id="daily"><div class="metrics">${metrics}<button class="stat" data-do="page" data-id="pending"><span class="iconbox waiting">${ico('doc','lg')}</span><span class="caption">待補資料</span><b class="statN">${count}</b></button></div>
  <div class="cols"><section class="panel list"><div class="titlebar"><h2>${filter==='all'?'今日清單':types[filter][0]}</h2>${filter==='all'?'<span class="small muted row mini">'+ico('time','sm')+(late?late+' 件逾期':'依時間排序')+'</span>':button('看全部','filter','all','plain tight')}</div>${shown.map((r,i)=>{
@@ -269,12 +270,85 @@ function home(){
 </section><aside class="pc stack">${shown.length&&client(current)?card(client(current)):overview()}</aside></div></div>`;
 }
 function overview(){return '<section class="panel pad stack"><h2>接待進度</h2>'+summary('今日來人 '+records().filter(x=>x.訪客日期===today()&&!x.prospect).length+' 組','預約確認到場後才計入來人。')+button('開啟日報核對','page','check','primary')+'</section>'}
+// 主管查的是每筆來訪，不以同名或同電話合併，也不變更原接待人員。
+let teamMode=false,teamStaff='',teamLimit=30,teamBusy=false,teamSync='';
+const canTeam=()=>!!(port.manager&&rights.teamOverview&&rights.customerList&&port.canTeam?.());
+function teamRows(){
+ if(!canTeam())return [];
+ const source=port.team?.();
+ if(!Array.isArray(source))return [];
+ const rows=new Map();
+ for(const p of source)if(p?.id!=null&&String(p.id).trim())rows.set(String(p.id),p);
+ // 剛在現場寫回的本人來訪可直接看到，未到場的預約不列入團隊來人。
+ for(const p of records())if(!p.prospect&&p.id)rows.set(String(p.id),{...rows.get(String(p.id)),...p});
+ return [...rows.values()].sort(order);
+}
+function matchesTeam(p,q){
+ const key=compact(q);
+ if(!key)return true;
+ const digits=tel(q);
+ return (/^\+?\d+$/.test(key)&&digits.length>=3&&tel(p.電話).includes(digits))||
+  [p.姓名,p.接待人員,p.訪客日期,p.電話,p.成交戶別,p.賞屋戶別,full(p),p.車位編號,p.需求房型,p.居住行政區,p.來源管道,p.客戶磨點,p.接待補充].some(v=>compact(v).includes(key));
+}
+function teamItem(p){
+ const name=String(p.姓名||'未填稱呼'),detail=[p.訪客日期,last4(p),p.成交戶別||full(p)||p.賞屋戶別,p.需求房型].filter(Boolean);
+ return '<div class="item"><button class="line" data-do="teamVisit" data-id="'+e(p.id)+'"><span class="av">'+e(name[0])+'</span><span class="grow"><span class="name">'+e(name)+' '+pill(p.訪客類別||'來訪','visit')+'</span><span class="hint">'+e(detail.join(' ・ '))+'</span><span class="hx-owner">接待　'+e(p.接待人員||'未指定')+'</span></span>'+ico('arrow')+'</button></div>';
+}
+function teamDetail(id){
+ if(!canTeam())return fail('團隊權限已改變，請重新登入。');
+ const p=teamRows().find(v=>String(v.id)===id);
+ if(!p)return fail('找不到原來的紀錄，請更新全組名單。');
+ const fields=[['接待人員',p.接待人員||'未指定'],['來訪日期',p.訪客日期],['電話',p.電話],['來訪類別',p.訪客類別],['成交狀態',p.成交狀態],['成交戶別',p.成交戶別],['車位',p.車位編號],['賞屋戶別',full(p)||p.賞屋戶別],['需求房型',p.需求房型],['購屋預算',p.購屋預算],['居住區域',p.居住行政區],['年齡',p.年齡區間],['職業',p.職業],['媒體來源',p.來源管道],['購屋動機',p.購屋動機],['客戶磨點',p.客戶磨點],['接待補充',p.接待補充],['下次追蹤',p.下次追蹤日||p.再訪計畫]];
+ const body=fields.filter(([,v])=>String(v??'').trim()).map(([label,v])=>'<div><dt>'+e(label)+'</dt><dd>'+e(v)+'</dd></div>').join('');
+ const owned=records().find(r=>!r.prospect&&String(r.id)===id);
+ dialog('全組來訪 ・ '+(p.姓名||'未填稱呼'),'<div class="stack"><dl class="hx-facts">'+body+'</dl>'+(owned?button('開啟我的客戶卡','person',owned.personId,'primary','users'):'')+'<p class="hint">全組查詢只供查看。需要管理其他人的接待紀錄，請由主管首頁進入團隊客戶總覽。</p></div>');
+}
+function clientTabs(){
+ return canTeam()?'<div class="hx-scope" role="group" aria-label="客戶查詢範圍">'+chip('全組客戶','scope','team',teamMode)+chip('我的客戶','scope','mine',!teamMode)+'</div>':'';
+}
+function teamDirectory(){
+ const rows=teamRows();
+ const names=[...new Set(rows.map(r=>String(r.接待人員||'未指定')))].sort((a,b)=>a.localeCompare(b,'zh-Hant-TW'));
+ if(!names.includes(teamStaff))teamStaff='';
+ const opts=choose([['','全部接待人員'],...names.map(s=>[s,s])],teamStaff);
+ return head('全組客戶','按來訪紀錄列出，初訪和回籠分開顯示。',button(teamBusy?'更新中…':'更新全組','updateTeam','','tight','reset',teamBusy)+button('來客登記','new','','primary','pen'))+
+ clientTabs()+'<section class="panel list hx-group"><div class="hx-query"><div class="search">'+ico('search')+'<input type="search" autocomplete="off" id="search" aria-label="搜尋全組客戶" maxlength="60" placeholder="姓名、電話末四碼、接待人員或戶別"></div><select id="teamStaff" aria-label="篩選接待人員">'+opts+'</select></div><div class="spread wrap hx-tally"><b id="hx-team-total" aria-live="polite"></b><span class="hint">'+e(teamSync||'資料來自團隊客戶總覽')+'</span></div><div id="results"></div></section>';
+}
+function listTeam(){
+ const rows=teamRows(),found=rows.filter(p=>(!teamStaff||String(p.接待人員||'未指定')===teamStaff)&&matchesTeam(p,search));
+ $('#hx-team-total').textContent='符合 '+found.length+' 筆 ／ 全組 '+rows.length+' 筆';
+ $('#results').innerHTML=found.length?'<div class="hx-grid">'+found.slice(0,teamLimit).map(teamItem).join('')+'</div>'+
+ (found.length>teamLimit?button('再顯示 '+Math.min(found.length-teamLimit,30)+' 筆','moreTeam','','fill'):''):
+ empty(rows.length?'沒有符合的來訪紀錄，請清除搜尋或更換接待人員。':'目前沒有讀到團隊來訪紀錄，請按「更新全組」確認。');
+}
+function scopePage(scope,q=''){
+ teamMode=scope==='team'&&canTeam();teamLimit=30;teamStaff='';search=q;filter='all';active='clients';closeDialog();draw();window.scrollTo(0,0);
+}
+async function syncGroup(){
+ if(teamBusy||!canTeam())return;
+ teamBusy=true;
+ const b=$('[data-do="updateTeam"]');
+ if(b){b.disabled=true;b.textContent='更新中…'}
+ try{
+  await port.updateTeam();
+  teamSync='全組已更新 '+now().slice(11,16);
+ }catch(err){teamSync='更新未完成，保留上次資料';fail(err.message)}
+ finally{
+  teamBusy=false;
+  if(active==='clients'&&teamMode&&!$('#modal').open)draw();
+  else if(b){b.disabled=false;b.textContent='更新全組'}
+ }
+}
+
+
 function people(){
+ if(teamMode&&canTeam())return teamDirectory();
  const filters=[['all','全部'],['follow','待回訪'],['visit','有預約'],['deal','已購'],['fill','待補資料']];
- return head('我的客戶',e(mine())+' ・ 我的接待紀錄',button('來客登記','new','','primary','pen'))+'<div class="cols"><div class="panel list"><div class="search">'+ico('search')+'<input type="search" placeholder="姓名、電話、戶別、需求或來源" maxlength="48" id="search" autocomplete="off" aria-label="搜尋客戶"></div><div class="chips clientFilters">'+filters.map(([id,l])=>chip(l,'clientFilter',id,filter===id)).join('')+'</div><div id="results"></div></div><aside class="pc" id="profile"></aside></div>'
+ return head('我的客戶',e(mine())+' ・ 我的接待紀錄',button('來客登記','new','','primary','pen'))+clientTabs()+'<div class="cols"><div class="panel list"><div class="search">'+ico('search')+'<input type="search" placeholder="姓名、電話、戶別、需求或來源" maxlength="48" id="search" autocomplete="off" aria-label="搜尋客戶"></div><div class="chips clientFilters">'+filters.map(([id,l])=>chip(l,'clientFilter',id,filter===id)).join('')+'</div><div id="results"></div></div><aside class="pc" id="profile"></aside></div>'
 }
 function searchList(){
  const input=$('#search');if(!input)return;if(input.value!==search)input.value=search;
+ if(teamMode&&canTeam())return listTeam();
  const list=findClients(search).filter(p=>clientAllows(p,filter));
  if(list.length&&!list.some(p=>p.personId===current))current=list[0].personId;
  $('#results').innerHTML=list.map(p=>'<div class="item '+(current===p.personId?'active':'')+'"><button class="line" data-do="person" data-id="'+e(p.personId)+'"><span class="av">'+e(p.姓名[0])+'</span><span class="grow"><span class="name">'+e(p.姓名)+' '+statusTag(p)+'</span><span class="hint">'+e([last4(p),p.成交戶別||full(p)||p.賞屋戶別,p.需求房型,p.來源管道,p.下次追蹤日&&'追蹤 '+md(p.下次追蹤日)].filter(Boolean).join(' ・ '))+'</span></span>'+ico('arrow')+'</button></div>').join('')||empty('沒有符合的客戶。');
@@ -469,6 +543,7 @@ function findClients(q){
  return clientsList().filter(p=>!key||db.calls.some(c=>visible(c)&&c.personId===p.personId&&compact(c.memo).includes(key))||(/^\+?\d+$/.test(key)&&phone.length>=3&&tel(p.電話).includes(phone))||[p.姓名,p.電話,p.成交戶別,p.賞屋戶別,full(p),p.購屋預算,p.來源管道,p.居住行政區,p.客戶磨點,p.接待補充,p.需求房型,p.車位編號].some(v=>compact(v).includes(key)))
 }
 const toolsList=[
+ ...(canTeam()?[['全組客戶','scope','team','團隊客戶 主管 名單','users']]:[]),
  ['來客登記','new','','新增來人 初訪 接待 登記客戶','pen'],['來電快記','call','','電話 進線','call'],['預約賞屋','reserve','','預約帶看 看屋','cal'],['預約清單','old','appointments','行事曆 改期','cal'],
  ['查戶別與格局','lookup','','樓層 房型 坪數 平面圖 銷控 房屋 可售','room'],['查車位','lookup','parking','停車 車格 地下室','car'],['待補資料','page','pending','缺漏 補件','pen'],
  ['我的客戶','page','clients','回訪 回籠 再訪 客戶名單 客戶卡','users'],['日報核對','page','check','報表 統計 匯出 Excel CSV','clipboard'],['排班管理','old','schedule','休假 排休 班表','cal'],['維修通報','old','maintenance','修繕 報修','doc'],['已購與交屋','page','sales','簽約 對保 驗屋 拆款 已購 收款 交屋','clipboard']
@@ -492,11 +567,13 @@ function renderSearch(value){
  out.hidden=!q;$('#daily').hidden=!!q;
  if(!q){out.innerHTML='';return}
  const people=key?findClients(q):[],commands=key?toolsList.filter(a=>(a[1]!=='lookup'||rights.priceMenu)&&(a[2]!=='sales'||rights.tasks)&&compact(a[0]+' '+a[3]).includes(key)):[],units=key?resultStock(q,unitRows):[],cars=key?resultStock(q,carRows):[];
- const count=people.length+commands.length+units.length+cars.length;
+ const grouped=canTeam()&&key?teamRows().filter(p=>matchesTeam(p,q)):[];
+ const count=grouped.length+people.length+commands.length+units.length+cars.length;
  let html='<div class="spread"><h2>搜尋結果</h2>'+button('清除','clearSearch','','tight','cross')+'</div>';
  if(commands.length)html+='<div class="row wrap">'+commands.map(([n,a,k,,i])=>button(n,a,k,'',i)).join('')+'</div>';
  const calls=key?db.calls.filter(c=>visible(c)&&!c.personId&&[c.caller,c.number,c.memo].some(v=>compact(v).includes(key))):[];
  if(calls.length)html+='<section><h3>未關聯來電 ・ '+calls.length+'</h3>'+calls.map(c=>'<small>'+e(c.date)+'</small>'+callRow(c)).join('')+'</section>';
+ if(grouped.length)html+='<section><div class="spread"><h3>全組客戶 ・ '+grouped.length+' 筆</h3>'+button('看全部','allTeam','','tight')+'</div>'+grouped.slice(0,5).map(teamItem).join('')+'</section>';
  if(people.length)html+='<section><div class="spread"><h3>我的客戶 ・ '+people.length+'</h3>'+(people.length>5?button('看全部','allClients','','tight'):'')+'</div>'+people.slice(0,5).map(p=>'<div class="item"><button class="line" data-do="person" data-id="'+e(p.personId)+'"><span class="av">'+e(p.姓名[0])+'</span><span class="grow"><b>'+e(p.姓名)+' '+statusTag(p)+'</b><span class="hint">'+e([last4(p),p.成交戶別||full(p)||p.賞屋戶別,p.需求房型].filter(Boolean).join(' ・ '))+'</span></span>'+ico('arrow')+'</button>'+(!formal(p)&&!p.prospect?button('記回訪','follow',p.personId,'tight'):'')+'</div>').join('')+'</section>';
  for(const [name,list,k] of [['戶別',units,'housing'],['車位',cars,'parking']]){
   if(!list.length)continue;
@@ -669,7 +746,7 @@ async function saveIntake(f,v){
  },reserve?'預約賞屋':fill?'修正來訪':'初訪登記');
  if(!fill)dropDraft(k);
  current=lastSaved||pid;
- if(!fill)rv=today();
+ if(!fill){rv=today();if(active==='clients'&&teamMode){teamMode=false;search='';filter='all'}}
  const left=missing(result).length;
  finish(reserve?'已建立預約，實際到場後才計入來人。':fields.姓名+' ・ 已儲存'+(left?'，還有 '+left+' 欄待核對。':'，日報欄位已齊。'),fill?active:reserve?(v.date===today()?'today':'clients'):'clients');
  if(!fill&&!reserve&&matchMedia('(max-width:895px)').matches)showCard(current)
@@ -775,7 +852,7 @@ document.addEventListener('submit',async ev=>{
 });
 document.addEventListener('input',ev=>{
  const t=ev.target;
- if(t.id==='search'){search=t.value;searchList()}
+ if(t.id==='search'){search=t.value;teamLimit=30;searchList()}
  if(t.id==='universal')renderSearch(t.value);
  if(t.id==='lookupInput'){lookup.query=t.value;renderLookup()}
  if(t.closest('form.intake'))inputIntake(t);
@@ -783,6 +860,7 @@ document.addEventListener('input',ev=>{
 document.addEventListener('change',ev=>{
  const t=ev.target,v=t.value;
  if(t.id==='result'&&$('#when'))$('#when').disabled=v==='暫停追蹤';
+ if(t.id==='teamStaff'){teamStaff=v;teamLimit=30;searchList()}
  if(t.id==='reportDate'&&v){rv=v;draw()}
  if(t.id==='lookupAvailable'){lookup.free=t.checked;renderLookup()}
  if(t.id==='lookupWing'){lookup.wing=v;renderLookup()}
@@ -791,11 +869,16 @@ document.addEventListener('change',ev=>{
 async function doAction(b){
  const {go:page,do:k,id}=b.dataset;
  if(writing)return;
- if(page){go(page);return}
+ if(page){if(page==='clients'&&canTeam())scopePage('team');else go(page);return}
  if(k==='page'&&id==='sales')return openOriginal('tasks');
  const p=client(id);
  switch(k){
- case 'page':go(id);break;
+ case 'page':if(id==='clients'&&canTeam())scopePage('mine');else go(id);break;
+  case 'scope':return scopePage(id);
+  case 'allTeam':return scopePage('team',$('#universal')?.value||'');
+  case 'moreTeam':teamLimit+=30;return searchList();
+  case 'teamVisit':return teamDetail(id);
+  case 'updateTeam':return syncGroup();
  case 'person':showCard(id);break;
  case 'filter':filter=filter===id?'all':id;draw();break;
  case 'old':openOriginal(id);break;
@@ -816,7 +899,7 @@ async function doAction(b){
  case 'revisit':return arriveClient(p);
  case 'stage':return openOriginal('tasks',id);
  case 'repair':case 'repairNew':return openOriginal('maintenance');
- case 'reload':return refresh(true);
+ case 'reload':if(canTeam())await syncGroup();return refresh(true);
  case 'classic':return originalOpen('dashboard');
  case 'logout':return port.logout();
  case 'new':intake('intake','',id);break;

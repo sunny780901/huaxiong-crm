@@ -5,7 +5,7 @@ window.hxPortal=(()=>{
  const signed=()=>currentUser.permissions?.fieldDesk===true&&['銷售主任','專案經理'].includes(currentUser.role)&&currentUser.lineId&&currentUser.permissions?.modules?.customerList&&currentUser.permissions?.modules?.customerForm;
  const identity=()=>[currentUser.lineId,currentUser.role,currentUser.name].join('|');
  function reset(){
-  attempt++;
+  clearEntry();attempt++;
   frame?.remove();back?.remove();frame=null;back=null;owner=null;started=false;dirty=false;failed=false;
   document.documentElement.classList.remove('hx-full');
  }
@@ -24,6 +24,73 @@ window.hxPortal=(()=>{
   if(action==='fieldWrite')dirty=true;
   return res;
  }
+ // 保留 getAll 的正式團隊範圍。個人快照永遠不混入其他接待人員的紀錄。
+ const isManager=()=>available()&&currentUser.role==='專案經理'&&currentUser.permissions?.manageUsers===true;
+ function teamAllowed(){
+  const p=currentUser.permissions;
+  return isManager()&&p.viewAllCustomers===true&&p.modules?.teamOverview===true&&p.modules?.customerList===true;
+ }
+ function teamSource(){
+  if(!teamAllowed())return null;
+  const rows=appData.teamCustomers;
+  return Array.isArray(rows)?rows:null;
+ }
+ async function updateTeam(){
+  if(!teamAllowed())throw Error('目前沒有團隊客戶權限。');
+  const a=attempt;
+  const data=await apiPost('getAll',{compactCustomerLists:true},null,true);
+  if(!data||a!==attempt||!teamAllowed())throw Error('全組名單更新失敗，已保留上次讀取的資料。');
+  const s=data.session,p=s?.permissions;
+  if(!s||s.lineId!==currentUser.lineId||s.role!==currentUser.role||s.name!==currentUser.name||
+     !p?.fieldDesk||!p.manageUsers||!p.viewAllCustomers||!p.modules?.teamOverview||!p.modules?.customerList||!p.modules?.customerForm){
+   reset();location.reload();throw Error('登入或權限有變更，請重新登入。');
+  }
+  if(!Array.isArray(data.teamCustomers)&&!(data.teamCustomers===null&&Array.isArray(data.customers)))throw Error('全組資料不完整，請稍後再試。');
+  acceptAppData(data);initAppUI();dirty=false;
+ }
+ let panel=null,delay=0;
+ function clearEntry(){
+  clearTimeout(delay);panel?.remove();panel=null;
+  document.documentElement.classList.remove('hx-entering');
+ }
+ function entryStatus(id,message=''){
+  if(id!==attempt||!available())return;
+  clearEntry();
+  const shell=document.createElement('section');panel=shell;
+  shell.id='hx-entry';shell.setAttribute('role','status');
+  shell.innerHTML='<div><small>華雄天地　／　現場接待</small><h2></h2><p></p><div class="hx-options"></div></div>';
+  shell.querySelector('h2').textContent=message?'現場接待暫時無法開啟':'正在讀取現場資料…';
+  const hint=shell.querySelector('p');
+  hint.textContent=message||'正在核對登入身分和接待紀錄。';
+  const actions=shell.querySelector('.hx-options');
+  const add=(title,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=title;b.onclick=fn;actions.appendChild(b)};
+  if(message)add('重試新版',()=>{if(id===attempt){reset();ready()}});
+  const useOld=()=>add('開啟原 CRM',()=>{
+   if(id!==attempt||!available())return;
+   attempt++;failed=true;clearEntry();frame?.remove();frame=null;original();back.textContent='回現場首頁';
+  });
+  if(message)useOld();
+  else delay=setTimeout(()=>{
+   if(panel!==shell||id!==attempt)return;
+   hint.textContent='讀取比平常久。可以繼續等候，或先使用原 CRM。';useOld();
+  },15000);
+  document.body.append(shell);document.documentElement.classList.add('hx-entering');
+ }
+ function entryFailure(id,err){
+  if(id!==attempt||!available())return;
+  // 保留未開放現場模組時的原入口。讀取中斷時不自動換頁。
+  if(!isManager()&&err?.message==='功能尚未開放'){
+   clearEntry();original();failed=true;back.textContent='現場版未連線 · 重新讀取';return;
+  }
+  const reason=navigator.onLine===false?'目前沒有網路，連線後再按重試。':
+   err?.code==='FORBIDDEN'?'帳號目前無法使用現場功能。請先確認登入身分。':
+   err?.code==='FIELD_NOT_READY'?'現場資料表尚未就緒。':
+   err?.message?.includes('不同步')?'版本尚未同步，請關閉舊分頁再重開。':
+   '未能載入完整資料。請檢查連線後重試，不必重新登記。';
+  entryStatus(id,reason);
+ }
+
+
  function show(){
   if(!frame||!available())return;
   document.documentElement.classList.add('hx-full');back.hidden=true;frame.hidden=false;frame.focus();
@@ -54,28 +121,25 @@ window.hxPortal=(()=>{
   if(started&&available())return;
   reset();owner=identity();started=true;
   const style=document.createElement('style');
-  style.textContent='.hx-full,.hx-full body{overflow:hidden!important}.hx-full body>:not(#hx-frame):not(script):not(style){display:none!important}#hx-frame{position:fixed;inset:0;width:100%;height:100dvh;border:none;z-index:2147483400;background:#e2f4ff}#hx-return{position:fixed;z-index:45;left:12px;bottom:calc(72px + env(safe-area-inset-bottom));border-radius:14px;padding:11px 16px;background:#075b94;color:white;font-weight:bold;box-shadow:0 6px 17px #113b6744}#hx-return[hidden],#hx-frame[hidden]{display:none!important}';
-  document.head.append(style);
+  style.textContent='.hx-entering body>:not(#hx-entry):not(#hx-frame):not(script){visibility:hidden!important}#hx-entry{position:fixed;inset:0;z-index:2147483490;display:grid;place-items:center;background:linear-gradient(140deg,#f7fcff,#c7e6ff 60%,#def6f6);color:#133d61;padding:22px;overflow:auto}#hx-entry>div{width:min(430px,100%);padding:28px 24px;border-radius:22px;border:1px solid white;background:#ffffffdb;box-shadow:0 15px 48px #11639820}#hx-entry h2{font-size:22px;font-weight:700;margin:12px 0}#hx-entry p{line-height:1.7}#hx-entry button{margin:16px 10px 0 0;background:#085e9a;color:white;border-radius:12px;padding:12px 16px;font-weight:bold}#hx-entry button+button{color:#07578e;background:#e2f2fb}.hx-full,.hx-full body{overflow:hidden!important}.hx-full body>:not(#hx-frame):not(script):not(style){display:none!important}#hx-frame{position:fixed;inset:0;width:100%;height:100dvh;border:none;z-index:2147483400;background:#e2f4ff}#hx-return{position:fixed;z-index:45;left:12px;bottom:calc(72px + env(safe-area-inset-bottom));border-radius:14px;padding:11px 16px;background:#075b94;color:white;font-weight:bold;box-shadow:0 6px 17px #113b6744}#hx-return[hidden],#hx-frame[hidden]{display:none!important}';
+  style.id='hx-portal-style';if(!document.getElementById(style.id))document.head.append(style);
   back=document.createElement('button');back.id='hx-return';back.textContent='回現場首頁';back.hidden=true;back.type='button';
   document.body.append(back);
   back.onclick=()=>{if(failed){reset();ready();return}if(available()){show();frame.contentWindow.hxRefresh?.(true)}else reset()};
   const id=++attempt;
+  entryStatus(id);
   frame=document.createElement('iframe');frame.title='華雄天地現場工作台';frame.id='hx-frame';frame.hidden=true;
-  function fallback(){
-   if(id!==attempt)return;
-   original();failed=true;back.textContent='現場版未連線 · 重新讀取';
-  }
   frame.onload=async()=>{
    if(id!==attempt||!available())return;
    try{
-    if(!frame.contentWindow.hxOpen)return fallback();
+    if(!frame.contentWindow.hxOpen)return entryFailure(id);
     const first=await send('fieldRead');
     if(id!==attempt||!available())return;
-    frame.contentWindow.hxOpen(first,{send,legacy,manager:currentUser.role==='專案經理'&&currentUser.permissions?.manageUsers===true,logout:()=>logoutCRM(),active:()=>!!frame&&!frame.hidden&&available()});
-    if(document.getElementById('view-dashboard')?.classList.contains('hidden'))original();else show();
-   }catch{fallback()}
+    frame.contentWindow.hxOpen(first,{send,legacy,manager:isManager(),canTeam:teamAllowed,team:teamSource,updateTeam,logout:()=>logoutCRM(),active:()=>!!frame&&!frame.hidden&&available()});
+    clearEntry();show();
+   }catch(err){entryFailure(id,err)}
   };
-  frame.onerror=fallback;frame.src='assets/field.html?v=20261212-2';document.body.append(frame);
+  frame.onerror=()=>entryFailure(id);frame.src='assets/field.html?v=20261212-3';document.body.append(frame);
  }
  let reportSequence=0,reportKey='';
  function maySeeTotals(){
