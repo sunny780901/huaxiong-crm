@@ -291,6 +291,7 @@
 .task-stage-actions{flex-wrap:wrap}
 }
 </style>
+<script src="assets/field-portal.js?v=20261212-3"></script>
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -1298,7 +1299,7 @@
         function applyDefaultUserPermissions(role) { renderUserPermissionControls(roleDefaultPermissions(role)); }
 
         // 前端每次發布更新此日期；後端版本由 GET 健康檢查取得，失敗時顯示 unknown，不猜測。
-        const CRM_FRONTEND_BUILD = '2026-12-06-payments-fast';
+        const CRM_FRONTEND_BUILD = '2026-12-12-field';
         async function showCrmVersion() {
             const line = document.getElementById('crm-version-line');
             if (!line) return;
@@ -1628,6 +1629,7 @@
             renderUserManagement();
             if (currentUser.permissions.manageUsers) renderUserPermissionControls(roleDefaultPermissions('專案經理'));
             renderTeamOverview();
+            globalThis.hxPortal?.ready();
         }
 
         function switchView(viewId) {
@@ -3620,6 +3622,7 @@
             const periodInput = document.getElementById('report-anchor-date');
             if (!periodInput) return;
             if (!periodInput.value) periodInput.value = formatDateKey(new Date());
+            globalThis.hxPortal?.report(periodInput);
 
             const { start, end } = getReportRange();
             const startKey = formatDateKey(start);
