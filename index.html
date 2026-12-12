@@ -1,10 +1,11 @@
+<!doctype html>
 <html lang="zh-TW"><head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover">
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
-    <title>華雄天地 CRM 系統</title>
+    <title>華雄天地 CRM｜銷售工作台</title>
     <!-- Compiled from the locked Tailwind dependency. -->
     <link rel="stylesheet" href="assets/crm.css">
     <!-- FontAwesome CDN -->
@@ -291,42 +292,53 @@
 .task-stage-actions{flex-wrap:wrap}
 }
 </style>
-<script src="assets/field-portal.js?v=20261212-5"></script>
+<link rel="stylesheet" href="assets/suite.css?v=20261212-6">
+<script src="assets/suite.js?v=20261212-6"></script>
+<script src="assets/field-portal.js?v=20261212-6"></script>
 </head>
-<body class="min-h-screen flex flex-col">
+<body id="hx-app" class="min-h-screen flex flex-col">
 
     <!-- 頂部導覽列 -->
-    <header class="premium-header bg-gradient-to-r from-gold-700 to-gold-600 text-white shadow-md sticky top-0 z-50">
-        <div class="max-w-4xl mx-auto px-4 py-3 flex justify-between items-center">
-            <div class="flex items-center space-x-3">
+    <header id="hx-bar" hidden class="premium-header bg-gradient-to-r from-gold-700 to-gold-600 text-white shadow-md sticky top-0 z-50">
+        <div id="hx-top" class="max-w-4xl mx-auto px-4 py-3 flex justify-between items-center">
+            <div id="hx-logo" class="flex items-center space-x-3">
+<span class="hx-mark">華</span>
                 <div>
-                    <h1 class="font-bold text-lg leading-tight">華雄天地 CRM</h1>
-                    <p class="text-xs text-gold-100 opacity-90">高雄仁武精品建築</p>
+                    <h1 class="font-bold text-lg leading-tight">華雄天地</h1>
+                    <p class="text-xs text-gold-100 opacity-90">銷售工作台　CRM</p>
                 </div>
             </div>
-            <div class="flex items-center space-x-3">
+<nav id="hx-nav" aria-label="功能"></nav>
+            <div id="hx-person" class="flex items-center space-x-3">
                 <div id="user-profile-badge" class="flex items-center space-x-2 bg-black/20 px-3 py-1 rounded-full text-xs">
-                    <img id="user-avatar" src="https://via.placeholder.com/30" alt="頭像" class="w-6 h-6 rounded-full object-cover hidden">
+                    <img id="user-avatar"  alt="頭像" class="w-6 h-6 rounded-full object-cover hidden">
                     <span id="user-name" class="font-medium">載入中...</span>
                 </div>
                 <button type="button" onclick="logoutCRM()" class="logout-button" aria-label="登出 CRM" title="登出">
                     <i class="fas fa-right-from-bracket"></i>
+<span>登出</span>
                 </button>
             </div>
         </div>
     </header>
 
     <!-- 主內容區 -->
-    <main class="crm-main flex-grow max-w-4xl w-full mx-auto p-4 pb-24">
+    <main id="hx-main" class="crm-main flex-grow max-w-4xl w-full mx-auto p-4 pb-24">
 
         <!-- 載入中遮罩 -->
+<div id="hx-gate">
+<section class="hx-intro"><div class="hx-lockup"><span class="hx-mark">華</span><div><h1>華雄天地</h1><p>銷售工作台　CRM</p></div></div>
+<div class="hx-sky" aria-hidden="true"></div>
+<div class="hx-caption">高雄・仁武　／　華雄天地接待中心</div></section>
         <div id="loading-screen" class="flex flex-col items-center justify-center py-20">
             <i class="fas fa-spinner fa-spin text-4xl text-gold-600 mb-4"></i>
             <p class="text-gray-600 font-medium">正在連線至華雄天地 CRM...</p>
         </div>
+</div>
 
         <!-- 系統主介面 (預設隱藏) -->
         <div id="app-container" class="hidden space-y-6">
+<div id="hx-sync"><span id="hx-stamp" role="status"></span><button id="hx-sync-btn" type="button" aria-label="更新工作台資料">更新資料</button></div>
 
             <!-- 1. 首頁儀表板 -->
             <section id="view-dashboard" class="space-y-6 view-section">
@@ -334,13 +346,13 @@
                 <div class="hero-card bg-gradient-to-br from-gold-100 to-gold-50 border border-gold-200 rounded-2xl p-6 shadow-sm">
                     <div class="flex justify-between items-start">
                         <div>
-                            <span class="inline-block bg-gold-600 text-white text-xs px-2.5 py-1 rounded-full font-medium mb-2">專案管理系統</span>
+                            <span class="inline-block bg-gold-600 text-white text-xs px-2.5 py-1 rounded-full font-medium mb-2">銷售工作台</span>
                             <h2 class="text-2xl font-bold text-gold-900" id="welcome-title">您好，夥伴</h2>
-                            <p class="text-sm text-gray-600 mt-1">華雄天地接待中心即時營運看板</p>
+                            <p class="text-sm text-gray-600 mt-1">本月業績與今日接待概況</p>
                         </div>
                         <div class="text-right hidden sm:block">
                             <p class="text-xs text-gray-500">今日日期</p>
-                            <p class="font-bold text-gold-800 text-sm" id="current-date-str">2026年8月12日</p>
+                            <p class="font-bold text-gold-800 text-sm" id="current-date-str"></p>
                         </div>
                     </div>
 
@@ -368,44 +380,44 @@
                 <!-- 功能入口網格 -->
                 <div>
                     <h3 class="section-title text-lg font-bold text-gray-800 mb-4 flex items-center">
-                        <i class="fas fa-th-large text-gold-600 mr-2"></i> 銷售作業系統
+                        <i class="fas fa-th-large text-gold-600 mr-2"></i> 全部功能
                     </h3>
                     <div class="module-grid grid grid-cols-2 sm:grid-cols-4 gap-4">
                         <button data-module-key="teamOverview" onclick="switchView('team-overview')" class="bg-white p-5 rounded-2xl shadow-xs border border-gold-200 hover:border-gold-500 hover:shadow-md transition text-center group">
                             <div class="w-12 h-12 mx-auto bg-blue-100 text-blue-700 rounded-xl flex items-center justify-center text-xl mb-3 transition">
                                 <i class="fas fa-chart-line"></i>
                             </div>
-                            <span class="font-bold text-gray-800 text-sm block">團隊客戶總覽</span>
+                            <span class="font-bold text-gray-800 text-sm block">全組來訪與接待</span>
                         </button>
                         <button data-module-key="customerForm" onclick="switchView('customer-form')" class="bg-white p-5 rounded-2xl shadow-xs border border-gold-200 hover:border-gold-500 hover:shadow-md transition text-center group">
                             <div class="w-12 h-12 mx-auto bg-gold-100 text-gold-700 rounded-xl flex items-center justify-center text-xl mb-3 group-hover:bg-gold-600 group-hover:text-white transition">
                                 <i class="fas fa-user-plus"></i>
                             </div>
-                            <span class="font-bold text-gray-800 text-sm block">客戶資料登記</span>
+                            <span class="font-bold text-gray-800 text-sm block">完整來客登記</span>
                         </button>
                         <button data-module-key="customerList" onclick="switchView('customer-list')" class="bg-white p-5 rounded-2xl shadow-xs border border-gold-200 hover:border-gold-500 hover:shadow-md transition text-center group">
                             <div class="w-12 h-12 mx-auto bg-gold-100 text-gold-700 rounded-xl flex items-center justify-center text-xl mb-3 group-hover:bg-gold-600 group-hover:text-white transition">
                                 <i class="fas fa-users"></i>
                             </div>
-                            <span class="font-bold text-gray-800 text-sm block">我的客戶</span>
+                            <span class="font-bold text-gray-800 text-sm block">客戶名單與追蹤</span>
                         </button>
                         <button data-module-key="appointments" onclick="switchView('appointments')" class="bg-white p-5 rounded-2xl shadow-xs border border-gold-200 hover:border-gold-500 hover:shadow-md transition text-center group">
                             <div class="w-12 h-12 mx-auto bg-gold-100 text-gold-700 rounded-xl flex items-center justify-center text-xl mb-3 group-hover:bg-gold-600 group-hover:text-white transition">
                                 <i class="fas fa-calendar-check"></i>
                             </div>
-                            <span class="font-bold text-gray-800 text-sm block">預約賞屋</span>
+                            <span class="font-bold text-gray-800 text-sm block">預約行事曆</span>
                         </button>
                         <button data-module-key="tasks" onclick="switchView('tasks')" class="bg-white p-5 rounded-2xl shadow-xs border border-gold-200 hover:border-gold-500 hover:shadow-md transition text-center group">
                             <div class="w-12 h-12 mx-auto bg-gold-100 text-gold-700 rounded-xl flex items-center justify-center text-xl mb-3 group-hover:bg-gold-600 group-hover:text-white transition">
                                 <i class="fas fa-tasks"></i>
                             </div>
-                            <span class="font-bold text-gray-800 text-sm block">已購客進度</span>
+                            <span class="font-bold text-gray-800 text-sm block">已購・拆款與交屋</span>
                         </button>
                         <button id="reports-module" data-module-key="reports" onclick="switchView('reports')" class="bg-white p-5 rounded-2xl shadow-xs border border-gold-200 hover:border-gold-500 hover:shadow-md transition text-center group">
                             <div class="w-12 h-12 mx-auto bg-gold-100 text-gold-700 rounded-xl flex items-center justify-center text-xl mb-3 group-hover:bg-gold-600 group-hover:text-white transition">
                                 <i class="fas fa-chart-pie"></i>
                             </div>
-                            <span class="font-bold text-gray-800 text-sm block">銷售報表統計</span>
+                            <span class="font-bold text-gray-800 text-sm block">銷售報表與熱力圖</span>
                         </button>
                         <button data-module-key="maintenance" onclick="switchView('maintenance')" class="bg-white p-5 rounded-2xl shadow-xs border border-gold-200 hover:border-gold-500 hover:shadow-md transition text-center group">
                             <div class="w-12 h-12 mx-auto bg-gold-100 text-gold-700 rounded-xl flex items-center justify-center text-xl mb-3 group-hover:bg-gold-600 group-hover:text-white transition">
@@ -417,7 +429,7 @@
                             <div class="w-12 h-12 mx-auto bg-gold-100 text-gold-700 rounded-xl flex items-center justify-center text-xl mb-3 group-hover:bg-gold-600 group-hover:text-white transition">
                                 <i class="fas fa-calendar-alt"></i>
                             </div>
-                        <span class="font-bold text-gray-800 text-sm block">排班管理</span>
+                        <span class="font-bold text-gray-800 text-sm block">排班與休假</span>
                         </button>
                         <button data-module-key="priceMenu" onclick="switchView('price-menu')" class="bg-white p-5 rounded-2xl shadow-xs border border-gold-200 hover:border-gold-500 hover:shadow-md transition text-center group">
                             <div class="w-12 h-12 mx-auto bg-amber-100 text-amber-700 rounded-xl flex items-center justify-center text-xl mb-3 group-hover:bg-amber-600 group-hover:text-white transition">
@@ -429,7 +441,7 @@
                             <div class="w-12 h-12 mx-auto bg-indigo-100 text-indigo-700 rounded-xl flex items-center justify-center text-xl mb-3 group-hover:bg-indigo-600 group-hover:text-white transition">
                                 <i class="fas fa-user-shield"></i>
                             </div>
-                            <span class="font-bold text-gray-800 text-sm block">使用者管理</span>
+                            <span class="font-bold text-gray-800 text-sm block">帳號與權限</span>
                         </button>
                     </div>
                 </div>
@@ -439,7 +451,7 @@
             <section id="view-team-overview" class="space-y-6 view-section hidden">
                 <div class="flex items-center justify-between">
                     <button onclick="switchView('dashboard')" class="text-gold-700 font-medium text-sm flex items-center">
-                        <i class="fas fa-arrow-left mr-1"></i> 返回首頁
+                        <i class="fas fa-arrow-left mr-1"></i> 全部功能
                     </button>
                     <h2 class="text-xl font-bold text-gray-800">團隊客戶總覽</h2>
                 </div>
@@ -488,7 +500,7 @@
             <section id="view-customer-form" class="space-y-6 view-section hidden">
                 <div class="flex items-center justify-between">
                     <button onclick="switchView('dashboard')" class="text-gold-700 font-medium text-sm flex items-center">
-                        <i class="fas fa-arrow-left mr-1"></i> 返回首頁
+                        <i class="fas fa-arrow-left mr-1"></i> 全部功能
                     </button>
                     <h2 class="text-xl font-bold text-gray-800">客戶資料登記表</h2>
                 </div>
@@ -653,7 +665,7 @@
                     </div>
 
                     <!-- 成交資訊欄位 -->
-                    <div class="border-t border-gray-200 pt-4 mt-4">
+                    <div id="hx-deal" class="border-t border-gray-200 pt-4 mt-4">
                         <h3 class="text-sm font-bold text-gold-800 mb-3"><i class="fas fa-handshake mr-1"></i> 成交資訊（若已成交填寫）</h3>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
@@ -714,7 +726,7 @@
             <section id="view-customer-list" class="space-y-6 view-section hidden">
                 <div class="flex items-center justify-between">
                     <button onclick="switchView('dashboard')" class="text-gold-700 font-medium text-sm flex items-center">
-                        <i class="fas fa-arrow-left mr-1"></i> 返回首頁
+                        <i class="fas fa-arrow-left mr-1"></i> 全部功能
                     </button>
                     <h2 class="text-xl font-bold text-gray-800">客戶名單與追蹤</h2>
                 </div>
@@ -740,7 +752,7 @@
             <section id="view-appointments" class="space-y-6 view-section hidden">
                 <div class="flex items-center justify-between">
                     <button onclick="switchView('dashboard')" class="text-gold-700 font-medium text-sm flex items-center">
-                        <i class="fas fa-arrow-left mr-1"></i> 返回首頁
+                        <i class="fas fa-arrow-left mr-1"></i> 全部功能
                     </button>
                     <h2 class="text-xl font-bold text-gray-800">預約賞屋管理</h2>
                 </div>
@@ -769,7 +781,7 @@
                     <p class="text-xs text-gray-500">「已轉客戶」與「已回訪」由系統每日根據客戶電話與來訪資料自動更新。</p>
                 </div>
 
-                <div class="bg-white p-4 rounded-2xl shadow-sm border border-gold-200">
+                <div id="hx-bookings" class="bg-white p-4 rounded-2xl shadow-sm border border-gold-200">
                     <div class="appointment-toolbar">
                         <h3 id="appointment-month-label" class="font-bold text-gray-800" aria-live="polite">預約行事曆</h3>
                         <div class="flex gap-3">
@@ -778,6 +790,7 @@
                             <button type="button" onclick="changeAppointmentMonth(1)" aria-label="預約行事曆下一月">下一月</button>
                         </div>
                     </div>
+<button type="button" id="hx-agenda-toggle">切換清單</button>
                     <p id="appointment-month-summary" class="text-sm text-gray-600 mb-3" aria-live="polite"></p>
                     <p class="text-xs text-gray-500 mb-3">每天分上午／下午；舊有晚上預約列於下午並保留原時段。手機可左右滑動月曆，點電話可撥號。</p>
                     <div class="appointment-scroll" tabindex="0" role="region" aria-label="預約月曆，可左右滑動">
@@ -791,7 +804,7 @@
             <section id="view-tasks" class="space-y-6 view-section hidden">
                 <div class="flex items-center justify-between">
                     <button onclick="switchView('dashboard')" class="text-gold-700 font-medium text-sm flex items-center">
-                        <i class="fas fa-arrow-left mr-1"></i> 返回首頁
+                        <i class="fas fa-arrow-left mr-1"></i> 全部功能
                     </button>
                     <h2 class="text-xl font-bold text-gray-800">已購客進度</h2>
                 </div>
@@ -833,7 +846,7 @@
             <section id="view-reports" class="space-y-6 view-section hidden">
                 <div class="flex items-center justify-between">
                     <button onclick="switchView('dashboard')" class="text-gold-700 font-medium text-sm flex items-center">
-                        <i class="fas fa-arrow-left mr-1"></i> 返回首頁
+                        <i class="fas fa-arrow-left mr-1"></i> 全部功能
                     </button>
                     <h2 class="text-xl font-bold text-gray-800">銷售報表統計</h2>
                 </div>
@@ -862,7 +875,7 @@
                     </div>
                 </div>
 
-                <div class="report-staff-card">
+                <div id="hx-sales" class="report-staff-card">
                     <div class="report-staff-head">
                         <div>
                             <h3><i class="fas fa-people-group mr-2"></i>各銷售人員業績</h3>
@@ -953,7 +966,7 @@
             <section id="view-maintenance" class="space-y-6 view-section hidden">
                 <div class="flex items-center justify-between">
                     <button onclick="switchView('dashboard')" class="text-gold-700 font-medium text-sm flex items-center">
-                        <i class="fas fa-arrow-left mr-1"></i> 返回首頁
+                        <i class="fas fa-arrow-left mr-1"></i> 全部功能
                     </button>
                     <h2 class="text-xl font-bold text-gray-800">售後維修通報</h2>
                 </div>
@@ -989,53 +1002,57 @@
             <section id="view-schedule" class="space-y-6 view-section hidden">
                 <div class="flex items-center justify-between">
                     <button onclick="switchView('dashboard')" class="text-gold-700 font-medium text-sm flex items-center">
-                        <i class="fas fa-arrow-left mr-1"></i> 返回首頁
+                        <i class="fas fa-arrow-left mr-1"></i> 全部功能
                     </button>
-                    <h2 class="text-xl font-bold text-gray-800">每月排休假表</h2>
+                    <h2 class="text-xl font-bold text-gray-800">排班與休假</h2>
                 </div>
 
-                <div class="bg-white p-6 rounded-2xl shadow-sm border border-gold-200 space-y-4">
+<div class="hx-schedule-layout">
+                <div id="hx-leave" class="bg-white p-6 rounded-2xl shadow-sm border border-gold-200 space-y-4">
                     <div>
                         <h3 class="font-bold text-base text-gold-800">登記休假</h3>
-                        <p class="leave-rule mt-3 rounded-xl p-3 text-sm"><i class="fas fa-circle-info mr-2"></i>未登記休假者皆視為上班；同一天最多兩人休假。</p>
+                        <p class="leave-rule mt-3 rounded-xl p-3 text-sm"><i class="fas fa-circle-info mr-2"></i>未排休即視為上班。每天最多兩人休假。</p>
                     </div>
-                    <form onsubmit="handleScheduleSubmit(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <form id="hx-leave-form" onsubmit="handleScheduleSubmit(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+<label>人員
                         <select id="schedule-staff-select" name="人員" required="" class="border border-gray-300 rounded-lg p-2.5 text-sm">
-                            <option value="盧易方">盧易方</option>
-                            <option value="呂冠美">呂冠美</option>
-                            <option value="宋嬌琦">宋嬌琦</option>
-                            <option value="楊沇鍰">楊沇鍰</option>
+
                         </select>
+</label><label>日期
                         <input type="date" name="日期" required="" class="border border-gray-300 rounded-lg p-2.5 text-sm">
+</label><label>假別
                         <select name="狀態" required="" class="border border-gray-300 rounded-lg p-2.5 text-sm">
                             <option value="休假">休假</option>
                             <option value="病假">病假</option>
                             <option value="事假">事假</option>
                             <option value="特休">特休</option>
                         </select>
+</label>
                         <button type="submit" class="sm:col-span-3 bg-gold-600 hover:bg-gold-700 text-white font-bold rounded-lg p-2.5 text-sm transition">儲存休假</button>
                     </form>
                 </div>
 
-                <div class="calendar-shell bg-white p-4 rounded-2xl">
+                <div id="hx-month" class="calendar-shell bg-white p-4 rounded-2xl">
                     <div class="flex items-center justify-between mb-4">
                         <button type="button" onclick="changeScheduleMonth(-1)" class="calendar-nav rounded-xl px-3 py-2 text-sm font-bold"><i class="fas fa-chevron-left mr-1"></i>上月</button>
-                        <h3 id="schedule-month-label" class="font-bold text-lg text-gray-800"></h3>
+                        <h3 id="schedule-month-label" class="font-bold text-lg text-gray-800"></h3><button type="button" id="hx-today">今天</button>
                         <button type="button" onclick="changeScheduleMonth(1)" class="calendar-nav rounded-xl px-3 py-2 text-sm font-bold">下月<i class="fas fa-chevron-right ml-1"></i></button>
                     </div>
                     <div id="schedule-staff-legend" class="flex flex-wrap gap-3 mb-4" aria-label="排休人員顏色對照"></div>
                     <div class="calendar-scroll">
-                        <div id="schedule-calendar" class="leave-calendar"></div>
+                        <div id="schedule-calendar" class="hx-days"></div>
                     </div>
-                    <p class="mt-3 text-xs text-gray-500"><i class="fas fa-hand-pointer mr-1"></i>月曆只顯示休假人員；未列出者皆為上班。點假別右側 × 可取消休假。</p>
+                    <p class="mt-3 text-xs text-gray-500"><i class="fas fa-hand-pointer mr-1"></i>點日期查看休假名單，登記日期會自動帶入。</p>
+<div id="hx-roster" aria-live="polite"></div>
                 </div>
+</div>
             </section>
 
             <!-- 9. 現場價目表（由專案經理控制功能權限） -->
             <section id="view-price-menu" class="space-y-5 view-section hidden">
                 <div class="flex items-center justify-between gap-3">
                     <button onclick="switchView('dashboard')" class="text-gold-700 font-medium text-sm flex items-center">
-                        <i class="fas fa-arrow-left mr-1"></i> 返回首頁
+                        <i class="fas fa-arrow-left mr-1"></i> 全部功能
                     </button>
                     <div class="text-right">
                         <h2 class="text-xl font-bold text-gray-800">現場價目表</h2>
@@ -1094,7 +1111,7 @@
             <section id="view-users" class="space-y-6 view-section hidden">
                 <div class="flex items-center justify-between">
                     <button onclick="switchView('dashboard')" class="text-gold-700 font-medium text-sm flex items-center">
-                        <i class="fas fa-arrow-left mr-1"></i> 返回首頁
+                        <i class="fas fa-arrow-left mr-1"></i> 全部功能
                     </button>
                     <h2 class="text-xl font-bold text-gray-800">使用者管理</h2>
                 </div>
@@ -1151,7 +1168,7 @@
 
         </div>
         <!-- 版本號：確認手機是否載入最新前端與後端 -->
-        <p id="crm-version-line" class="text-center text-xs text-gray-400 mt-6 py-2">前端 2026-11-16c · 後端 讀取中…</p>
+        <p id="crm-version-line" class="text-center text-xs text-gray-400 mt-6 py-2">前端 2026-12-12-glass · 後端 讀取中…</p>
     </main>
 
     <div id="crm-action-modal" class="crm-modal hidden" role="dialog" aria-modal="true">
@@ -1168,8 +1185,8 @@
     </div>
 
     <!-- 底部導覽 -->
-    <footer class="premium-footer bg-white border-t border-gray-200 py-3 text-center text-xs text-gray-500 fixed bottom-0 left-0 right-0 z-40 shadow-lg">
-        <p>華雄天地接待中心 © 2026 | 專案經理：盧易方</p>
+    <footer id="hx-foot" hidden class="premium-footer bg-white border-t border-gray-200 py-3 text-center text-xs text-gray-500 fixed bottom-0 left-0 right-0 z-40 shadow-lg">
+<p>華雄天地接待中心　／　銷售工作台</p>
     </footer>
 
     <!-- JavaScript 邏輯 -->
@@ -1299,7 +1316,7 @@
         function applyDefaultUserPermissions(role) { renderUserPermissionControls(roleDefaultPermissions(role)); }
 
         // 前端每次發布更新此日期；後端版本由 GET 健康檢查取得，失敗時顯示 unknown，不猜測。
-        const CRM_FRONTEND_BUILD = '2026-12-12-team';
+        const CRM_FRONTEND_BUILD = '2026-12-12-glass';
         async function showCrmVersion() {
             const line = document.getElementById('crm-version-line');
             if (!line) return;
@@ -1329,9 +1346,9 @@
                     document.getElementById('loading-screen').innerHTML = `
                         <div class="text-center p-6 bg-white border border-gold-200 rounded-2xl max-w-md mx-auto shadow-sm">
                             <i class="fab fa-line text-4xl text-green-500 mb-3"></i>
-                            <h3 class="font-bold text-gray-800 text-lg mb-2">請先使用 LINE 登入</h3>
-                            <p class="text-sm text-gray-600 mb-4">系統會驗證 LINE 身分與使用者白名單後才載入客戶資料。</p>
-                            <button onclick="liff.login()" class="bg-green-500 text-white px-5 py-2.5 rounded-xl text-sm font-bold">LINE 登入</button>
+                            <h3 class="font-bold text-gray-800 text-lg mb-2">登入銷售工作台</h3>
+                            <p class="text-sm text-gray-600 mb-4">請使用已登記的 LINE 帳號，確認身分後即可繼續。</p>
+                            <button onclick="liff.login()" class="bg-green-500 text-white px-5 py-2.5 rounded-xl text-sm font-bold">使用 LINE 登入</button>
                         </div>`;
                     return;
                 }
@@ -1398,15 +1415,16 @@
                     <div class="auth-icon w-14 h-14 mx-auto mb-4 rounded-2xl flex items-center justify-center">
                         <i class="fas fa-lock text-2xl"></i>
                     </div>
-                    <h3 class="font-bold text-gray-800 text-lg mb-2">同仁身分驗證</h3>
-                    <p class="text-sm text-gray-600 mb-4">既有同仁請輸入 CRM 存取密碼；新同仁請輸入專案經理提供的一次性邀請碼。</p>
+                    <h3 class="font-bold text-gray-800 text-lg mb-2">歡迎回來</h3>
+                    <p class="text-sm text-gray-600 mb-4">請輸入 CRM 存取密碼。首次登入的同仁請使用主管提供的一次性邀請碼。</p>
                     <form onsubmit="unlockCRM(event)" class="space-y-3">
+<label for="access-code-input">存取密碼或邀請碼</label>
                         <input id="access-code-input" type="password" inputmode="numeric" autocomplete="current-password"
                             class="w-full border border-gray-300 rounded-xl px-4 py-3 text-center tracking-widest focus:outline-none focus:ring-2 focus:ring-gold-400"
-                            placeholder="存取密碼／一次性邀請碼" required autofocus>
-                        <p id="access-code-error" class="${message ? '' : 'hidden'} text-sm text-red-600">${escapeHtml(message)}</p>
+                            placeholder="請輸入密碼或邀請碼" required autofocus>
+                        <p role="alert" id="access-code-error" class="${message ? '' : 'hidden'} text-sm text-red-600">${escapeHtml(message)}</p>
                         <button id="access-code-submit" type="submit" class="auth-submit">
-                            驗證並進入 CRM
+                            進入工作台
                         </button>
                     </form>
                 </div>`;
@@ -1470,7 +1488,7 @@
             error.innerText = currentUser.lastErrorMessage || '密碼錯誤，或此 LINE 帳號尚未列入使用者白名單。';
             error.classList.remove('hidden');
             button.disabled = false;
-            button.innerText = '驗證並進入 CRM';
+            button.innerText = '進入工作台';
         }
 
         function showPendingApproval(name = '') {
@@ -1556,6 +1574,7 @@
                 currentUser.permissions = data.session.permissions || currentUser.permissions;
                 document.getElementById('user-name').innerText = `${currentUser.name}${currentUser.role ? '｜' + currentUser.role : ''}`;
             }
+            globalThis.HXUI?.synced();
         }
 
         function countTodayAppointments(appointments, now = new Date()) {
@@ -1629,6 +1648,7 @@
             renderUserManagement();
             if (currentUser.permissions.manageUsers) renderUserPermissionControls(roleDefaultPermissions('專案經理'));
             renderTeamOverview();
+            globalThis.HXUI?.mount();
             globalThis.hxPortal?.ready();
         }
 
@@ -1652,6 +1672,7 @@
             if (viewId === 'team-overview' && pendingCustomerViews.has(viewId)) renderTeamOverview();
             if (viewId === 'reports') requestAnimationFrame(renderSalesReports);
             if (viewId === 'price-menu') renderPriceMenu();
+            globalThis.HXUI?.active(viewId);
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
@@ -2068,6 +2089,7 @@
         }
 
         function renderChangedModule(collection) {
+            globalThis.HXUI?.changed();
             if (collection === 'appointments') {
                 document.getElementById('stat-today-appointments').innerText = countTodayAppointments(appData.appointments);
                 renderAppointmentsList();
@@ -3309,6 +3331,7 @@
                 const selectedDate = new Date(data.日期 + 'T00:00:00');
                 scheduleCalendarMonth = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1);
                 event.target.reset();
+                globalThis.HXUI?.selected(data.日期);
                 renderChangedModule('schedules');
                 showSaveToast('休假登記成功');
             }
@@ -3329,40 +3352,7 @@
             const container = document.getElementById('schedule-calendar');
             const label = document.getElementById('schedule-month-label');
             if (!container || !label) return;
-            const staffColors = buildScheduleStaffColors();
-            const legend = document.getElementById('schedule-staff-legend');
-            const activeStaff = new Set(getActiveStaffNames());
-            if (legend) legend.innerHTML = Object.entries(staffColors).filter(([name]) => activeStaff.has(name)).map(([name, color]) => `<span class="leave-chip" style="color:${color.text};background:${color.background}">${escapeHtml(name)}</span>`).join('');
-
-            const year = scheduleCalendarMonth.getFullYear();
-            const month = scheduleCalendarMonth.getMonth();
-            const firstWeekday = new Date(year, month, 1).getDay();
-            const dayCount = new Date(year, month + 1, 0).getDate();
-            const today = formatDateKey(new Date());
-            const leaveRows = (appData.schedules || []).filter(row => LEAVE_TYPES.includes(String(row.狀態 || '')));
-            label.innerText = `${year}年${month + 1}月`;
-
-            let html = ['日', '一', '二', '三', '四', '五', '六']
-                .map(day => `<div class="calendar-weekday">${day}</div>`).join('');
-            html += '<div class="calendar-empty"></div>'.repeat(firstWeekday);
-
-            for (let day = 1; day <= dayCount; day++) {
-                const dateKey = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-                const weekday = new Date(year, month, day).getDay();
-                const rows = leaveRows.filter(row => String(row.日期) === dateKey);
-                const chips = rows.map(row => `
-                    <div class="leave-chip" style="color:${staffColors[normalizeReceptionStaffName(row.人員)].text};background:${staffColors[normalizeReceptionStaffName(row.人員)].background}">
-                        <span>${escapeHtml(row.人員)}・${escapeHtml(row.狀態)}</span>
-                        ${canEditOwnedRecord(row) ? `<button type="button" class="leave-remove" aria-label="取消${escapeHtml(row.人員)}休假" ${crmActionAttributes('deleteScheduleEntry', row.id)}>×</button>` : ''}
-                    </div>`).join('');
-                html += `
-                    <div class="calendar-day ${weekday === 0 || weekday === 6 ? 'weekend' : ''} ${dateKey === today ? 'today' : ''}">
-                        <span class="calendar-day-number">${day}</span>
-                        ${chips || '<span class="working-note">全員上班</span>'}
-                        ${rows.length ? '<span class="working-note">其餘人員上班</span>' : ''}
-                    </div>`;
-            }
-            container.innerHTML = html;
+            globalThis.HXUI?.calendar(container,label,scheduleCalendarMonth);
         }
 
         async function deleteScheduleEntry(id) {
@@ -3733,7 +3723,7 @@
             const month = now.getMonth() + 1, day = now.getDate();
             const inSeason = (month === 11 && day >= 15) || (month === 12 && day <= 26);
             const forced = params.get('xmas');
-            if (forced === '0' || (!inSeason && forced !== '1')) return;
+            if (forced !== '1') return;
             const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
             let snowOn = true;
             try { snowOn = localStorage.getItem('crm-xmas-snow') !== 'off'; } catch (error) { /* 無痕模式略過 */ }

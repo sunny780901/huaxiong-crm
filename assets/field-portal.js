@@ -20,7 +20,7 @@ window.hxPortal=(()=>{
    if((code==='FORBIDDEN'&&action==='fieldRead'&&frame&&!frame.hidden)||['SESSION_REVOKED','INVALID_SESSION','TOKEN_EXPIRED','UNAUTHORIZED','SESSION_EXPIRED'].includes(code)||isInvalidAuthSession(code)){reset();location.reload()}
    throw Object.assign(Error(failure.message||'尚未收到系統確認。'),{code});
   }
-  if(res.version!=='C2.20261212.1')throw Error('現場版前後端不同步，請使用原 CRM。');
+  if(res.version!=='C2.20261212.1')throw Error('資料版本尚未同步，請更新工作台。');
   if(action==='fieldWrite')dirty=true;
   return res;
  }
@@ -58,21 +58,21 @@ window.hxPortal=(()=>{
   clearEntry();
   const shell=document.createElement('section');panel=shell;
   shell.id='hx-entry';shell.setAttribute('role','status');
-  shell.innerHTML='<div><small>華雄天地　／　現場接待</small><h2></h2><p></p><div class="hx-options"></div></div>';
+  shell.innerHTML='<div><small>華雄天地　／　銷售工作台</small><h2></h2><p></p><div class="hx-options"></div></div>';
   shell.querySelector('h2').textContent=message?'現場接待暫時無法開啟':'正在讀取現場資料…';
   const hint=shell.querySelector('p');
   hint.textContent=message||'正在核對登入身分和接待紀錄。';
   const actions=shell.querySelector('.hx-options');
-  const add=(title,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=title;b.onclick=fn;actions.appendChild(b)};
+  const add=(title,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=title.includes('全部功能')?'開啟全部功能':title;if(title.includes('全部功能'))b.setAttribute('aria-label',title);b.onclick=fn;actions.appendChild(b)};
   if(message)add('重試新版',()=>{if(id===attempt){reset();ready()}});
-  const useOld=()=>add('開啟原 CRM',()=>{
+  const useOld=()=>add('開啟原 CRM 全部功能',()=>{
    if(id!==attempt||!available())return;
-   attempt++;failed=true;clearEntry();frame?.remove();frame=null;original();back.textContent='回現場首頁';
+   attempt++;failed=true;clearEntry();frame?.remove();frame=null;original();back.textContent='今日';
   });
   if(message)useOld();
   else delay=setTimeout(()=>{
    if(panel!==shell||id!==attempt)return;
-   hint.textContent='讀取比平常久。可以繼續等候，或先使用原 CRM。';useOld();
+   hint.textContent='讀取比平常久。可以繼續等候，或先開啟全部功能。';useOld();
   },15000);
   document.body.append(shell);document.documentElement.classList.add('hx-entering');
  }
@@ -80,7 +80,7 @@ window.hxPortal=(()=>{
   if(id!==attempt||!available())return;
   // 保留未開放現場模組時的原入口。讀取中斷時不自動換頁。
   if(!isManager()&&err?.message==='功能尚未開放'){
-   clearEntry();original();failed=true;back.textContent='現場版未連線 · 重新讀取';return;
+   clearEntry();original();failed=true;back.textContent='重連今日';return;
   }
   const reason=navigator.onLine===false?'目前沒有網路，連線後再按重試。':
    err?.code==='FORBIDDEN'?'帳號目前無法使用現場功能。請先確認登入身分。':
@@ -100,19 +100,35 @@ window.hxPortal=(()=>{
   if(frame)frame.hidden=true;
   if(back)back.hidden=false;
  }
+ function navigate(page){
+  if(!available())return false;
+  if(failed){if(page!=='today')return false;reset();ready();return true}
+  if(!frame?.contentWindow?.hxNavigate)return false;
+  show();frame.contentWindow.hxNavigate(page);frame.contentWindow.hxRefresh?.(true,true);return true;
+ }
  async function legacy(view='dashboard',id=''){
   if(!available())throw Error('請重新登入。');
-  if(dirty||view!=='dashboard'){
+  // 登入已取得班表等資料。只有已儲存的接待異動會讓部分清單需要重讀。
+  if(dirty&&['dashboard','reports','appointments','customer-form','customer-list','team-overview','tasks'].includes(view)){
    const v=await apiPost('getAll',{compactCustomerLists:true},null,true);
-   if(!v||!available())throw Error('原 CRM 讀取失敗，請稍後重試。');
-   acceptAppData(v);initAppUI();dirty=false;
-   if(!available())throw Error('帳號已變更。');
+   if(!available())throw Error('請重新登入。');
+   if(!v){
+    if(isInvalidAuthSession(currentUser.lastErrorCode)||currentUser.lastErrorCode==='FORBIDDEN'){reset();location.reload();return}
+    if(id)throw Error('未能核對最新紀錄，請更新後再編輯。');
+    HXUI.stale();
+   }else{
+    if(!HXUI.matches(v)){reset();location.reload();return}
+    acceptAppData(v);initAppUI();dirty=false;
+    if(!available())throw Error('帳號已變更。');
+   }
   }
   if(view==='reports'&&!(currentUser.role==='專案經理'&&currentUser.permissions?.viewReports))throw Error('無報表權限。');
-  const modules={reports:'reports','customer-list':'customerList','customer-form':'customerForm','price-menu':'priceMenu',appointments:'appointments',maintenance:'maintenance',schedule:'schedule',tasks:'tasks'};
-  if(view!=='dashboard'&&(!modules[view]||!currentUser.permissions.modules[modules[view]]))throw Error('此功能尚未開放。');
+  const modules={'team-overview':'teamOverview',reports:'reports','customer-list':'customerList','customer-form':'customerForm','price-menu':'priceMenu',appointments:'appointments',maintenance:'maintenance',schedule:'schedule',tasks:'tasks'};
+  if(view==='users'&&!isManager())throw Error('只有專案經理可以管理帳號。');
+  if(view==='team-overview'&&!teamAllowed())throw Error('此功能尚未開放。');
+  if(view!=='dashboard'&&view!=='users'&&(!modules[view]||!currentUser.permissions.modules[modules[view]]))throw Error('此功能尚未開放。');
   if(id&&view==='customer-form'&&!appData.customers.some(c=>String(c.id)===id))throw Error('找不到這筆客戶，請核對後再試。');
-  original();switchView(view);
+  switchView(view);original();window.scrollTo(0,0);
   if(id&&view==='customer-form')editCustomer(id);
   if(id&&view==='tasks'&&appData.tasks.some(t=>String(t.id)===id))editTask(id);
  }
@@ -123,9 +139,9 @@ window.hxPortal=(()=>{
   const style=document.createElement('style');
   style.textContent='.hx-entering body>:not(#hx-entry):not(#hx-frame):not(script){visibility:hidden!important}#hx-entry{position:fixed;inset:0;z-index:2147483490;display:grid;place-items:center;background:linear-gradient(140deg,#f7fcff,#c7e6ff 60%,#def6f6);color:#133d61;padding:22px;overflow:auto}#hx-entry>div{width:min(430px,100%);padding:28px 24px;border-radius:22px;border:1px solid white;background:#ffffffdb;box-shadow:0 15px 48px #11639820}#hx-entry h2{font-size:22px;font-weight:700;margin:12px 0}#hx-entry p{line-height:1.7}#hx-entry button{margin:16px 10px 0 0;background:#085e9a;color:white;border-radius:12px;padding:12px 16px;font-weight:bold}#hx-entry button+button{color:#07578e;background:#e2f2fb}.hx-full,.hx-full body{overflow:hidden!important}.hx-full body>:not(#hx-frame):not(script):not(style){display:none!important}#hx-frame{position:fixed;inset:0;width:100%;height:100dvh;border:none;z-index:2147483400;background:#e2f4ff}#hx-return{position:fixed;z-index:45;left:12px;bottom:calc(72px + env(safe-area-inset-bottom));border-radius:14px;padding:11px 16px;background:#075b94;color:white;font-weight:bold;box-shadow:0 6px 17px #113b6744}#hx-return[hidden],#hx-frame[hidden]{display:none!important}';
   style.id='hx-portal-style';if(!document.getElementById(style.id))document.head.append(style);
-  back=document.createElement('button');back.id='hx-return';back.textContent='回現場首頁';back.hidden=true;back.type='button';
-  document.body.append(back);
-  back.onclick=()=>{if(failed){reset();ready();return}if(available()){show();frame.contentWindow.hxRefresh?.(true)}else reset()};
+  back=document.createElement('button');back.id='hx-return';back.textContent='今日';back.hidden=true;back.type='button';
+  document.getElementById('hx-nav').prepend(back);
+  back.onclick=()=>navigate('today');
   const id=++attempt;
   entryStatus(id);
   frame=document.createElement('iframe');frame.title='華雄天地現場工作台';frame.id='hx-frame';frame.hidden=true;
@@ -139,7 +155,7 @@ window.hxPortal=(()=>{
     clearEntry();show();
    }catch(err){entryFailure(id,err)}
   };
-  frame.onerror=()=>entryFailure(id);frame.src='assets/field.html?v=20261212-3';document.body.append(frame);
+  frame.onerror=()=>entryFailure(id);frame.src='assets/field.html?v=20261212-6';document.body.append(frame);
  }
  let reportSequence=0,reportKey='';
  function maySeeTotals(){
@@ -173,7 +189,7 @@ window.hxPortal=(()=>{
   if(seq!==reportSequence||key!==identity()+'|'+input.value||!maySeeTotals())return;
   reportKey='';reload.disabled=false;
   if(!res||res.version!=='C2.20261212.1'||res.date!==day||!res.values){
-   line.textContent='無法取得現場核對數，請使用原報表或稍後更新。';return
+   line.textContent='無法取得現場核對數，請查看下方報表或稍後更新。';return
   }
   const v=res.values;
   line.replaceChildren();
@@ -192,5 +208,5 @@ window.hxPortal=(()=>{
   }
   note.textContent='來訪 11 欄待補 '+v.missingVisits+' 筆，來電待補 '+v.missingCalls+' 筆。來電只計現場快記。預約按預定日期統計，排除取消。到場以預約狀態為準，請勿再加進來訪。此區不寫入正式日報。更新於 '+res.updated;
  }
- return {ready,reset,report};
+ return {ready,reset,report,navigate};
 })();
