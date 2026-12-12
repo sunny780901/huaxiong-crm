@@ -177,7 +177,7 @@ async function originalOpen(view,id){
  try{await port.legacy(view,id);closeDialog()}catch(err){fail(err.message)}
 }
 const oldPages={'customer-form':'customerForm','customer-list':'customerList',appointments:'appointments',tasks:'tasks',maintenance:'maintenance',schedule:'schedule','price-menu':'priceMenu'};
-const canOpen=k=>!!rights[oldPages[k]];
+const canOpen=k=>k==='reports'?!!(port.manager&&rights.reports):!!rights[oldPages[k]];
 function openOriginal(key,id){if(!canOpen(key))return fail('此功能未開放。');return originalOpen(key,id)}
 function stockStamp(){return STOCK.warning||(STOCK.stamp?'控台資料 '+STOCK.stamp.slice(5,16).replace('T',' ')+' ・ 成交狀態依本次同步核對':'房車資料待確認。')}
 function bucket(r){return !r.area?'坪數待核對':r.area<30?'未滿 30 坪':r.area<45?'30 至未滿 45 坪':'45 坪以上'}
@@ -260,6 +260,7 @@ function home(){
  <div class="welcome"><h1>今日待辦 <em>${all.length}</em></h1><p>${e(title)}</p></div>
  <div class="search universal">${ico('search')}<input id="universal" type="search" autocomplete="off" placeholder="姓名、電話末四碼、戶別、車位或功能" aria-label="搜尋客戶、房車與功能" maxlength="60"></div></div></section>
  <section class="panel shortcuts">${button('來客登記','new','','primary','pen')}${button('來電快記','call','','','call')}${button('預約賞屋','reserve','','','cal')}${button('查房車','page','match','','room')}</section>
+ ${port.manager?'<div class="pair" style="margin:12px 0">'+button('主管首頁','classic','','','home')+button('主管報表','old','reports','','clipboard')+'</div>':''}
  <section id="found" class="panel pad stack" aria-live="polite" hidden></section>
  <div id="daily"><div class="metrics">${metrics}<button class="stat" data-do="page" data-id="pending"><span class="iconbox waiting">${ico('doc','lg')}</span><span class="caption">待補資料</span><b class="statN">${count}</b></button></div>
  <div class="cols"><section class="panel list"><div class="titlebar"><h2>${filter==='all'?'今日清單':types[filter][0]}</h2>${filter==='all'?'<span class="small muted row mini">'+ico('time','sm')+(late?late+' 件逾期':'依時間排序')+'</span>':button('看全部','filter','all','plain tight')}</div>${shown.map((r,i)=>{

@@ -291,7 +291,7 @@
 .task-stage-actions{flex-wrap:wrap}
 }
 </style>
-<script src="assets/field-portal.js?v=20261212-3"></script>
+<script src="assets/field-portal.js?v=20261212-4"></script>
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -1299,7 +1299,7 @@
         function applyDefaultUserPermissions(role) { renderUserPermissionControls(roleDefaultPermissions(role)); }
 
         // 前端每次發布更新此日期；後端版本由 GET 健康檢查取得，失敗時顯示 unknown，不猜測。
-        const CRM_FRONTEND_BUILD = '2026-12-12-field';
+        const CRM_FRONTEND_BUILD = '2026-12-12-manager';
         async function showCrmVersion() {
             const line = document.getElementById('crm-version-line');
             if (!line) return;

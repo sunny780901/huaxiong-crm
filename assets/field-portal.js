@@ -2,7 +2,7 @@
 window.hxPortal=(()=>{
  'use strict';
  let frame,back,owner,started=false,dirty=false,failed=false,attempt=0;
- const signed=()=>currentUser.permissions?.fieldDesk===true&&currentUser.role==='銷售主任'&&currentUser.lineId&&currentUser.permissions?.modules?.customerList&&currentUser.permissions?.modules?.customerForm;
+ const signed=()=>currentUser.permissions?.fieldDesk===true&&['銷售主任','專案經理'].includes(currentUser.role)&&currentUser.lineId&&currentUser.permissions?.modules?.customerList&&currentUser.permissions?.modules?.customerForm;
  const identity=()=>[currentUser.lineId,currentUser.role,currentUser.name].join('|');
  function reset(){
   attempt++;
@@ -41,7 +41,8 @@ window.hxPortal=(()=>{
    acceptAppData(v);initAppUI();dirty=false;
    if(!available())throw Error('帳號已變更。');
   }
-  const modules={'customer-list':'customerList','customer-form':'customerForm','price-menu':'priceMenu',appointments:'appointments',maintenance:'maintenance',schedule:'schedule',tasks:'tasks'};
+  if(view==='reports'&&!(currentUser.role==='專案經理'&&currentUser.permissions?.viewReports))throw Error('無報表權限。');
+  const modules={reports:'reports','customer-list':'customerList','customer-form':'customerForm','price-menu':'priceMenu',appointments:'appointments',maintenance:'maintenance',schedule:'schedule',tasks:'tasks'};
   if(view!=='dashboard'&&(!modules[view]||!currentUser.permissions.modules[modules[view]]))throw Error('此功能尚未開放。');
   if(id&&view==='customer-form'&&!appData.customers.some(c=>String(c.id)===id))throw Error('找不到這筆客戶，請核對後再試。');
   original();switchView(view);
@@ -70,11 +71,11 @@ window.hxPortal=(()=>{
     if(!frame.contentWindow.hxOpen)return fallback();
     const first=await send('fieldRead');
     if(id!==attempt||!available())return;
-    frame.contentWindow.hxOpen(first,{send,legacy,logout:()=>logoutCRM(),active:()=>!!frame&&!frame.hidden&&available()});
+    frame.contentWindow.hxOpen(first,{send,legacy,manager:currentUser.role==='專案經理'&&currentUser.permissions?.manageUsers===true,logout:()=>logoutCRM(),active:()=>!!frame&&!frame.hidden&&available()});
     if(document.getElementById('view-dashboard')?.classList.contains('hidden'))original();else show();
    }catch{fallback()}
   };
-  frame.onerror=fallback;frame.src='assets/field.html?v=20261212-1';document.body.append(frame);
+  frame.onerror=fallback;frame.src='assets/field.html?v=20261212-2';document.body.append(frame);
  }
  let reportSequence=0,reportKey='';
  function maySeeTotals(){
