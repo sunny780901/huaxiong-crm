@@ -292,9 +292,10 @@
 .task-stage-actions{flex-wrap:wrap}
 }
 </style>
-<link rel="stylesheet" href="assets/suite.css?v=20261212-7">
-<script src="assets/suite.js?v=20261212-7"></script>
-<script src="assets/field-portal.js?v=20261212-7"></script>
+<link rel="stylesheet" href="assets/suite.css?v=20261212-8">
+<script src="assets/deals.js?v=20261212-8"></script>
+    <script src="assets/suite.js?v=20261212-7"></script>
+<script src="assets/field-portal.js?v=20261212-8"></script>
 </head>
 <body id="hx-app" class="min-h-screen flex flex-col">
 
@@ -372,7 +373,7 @@
                             <p class="text-2xl font-bold text-gold-700 mt-1" id="stat-today-appointments">0</p>
                         </div>
                         <div class="bg-white p-4 rounded-xl shadow-xs border border-gold-100">
-                            <p class="text-xs text-gray-500" title="已成交、還沒交屋完成的戶數（依已購客進度計算，不限月份）">已購待交屋（戶）</p>
+                <p class="text-xs text-gray-500" title="已成交、還沒交屋完成的件數（依已購客進度計算，不限月份）">已購待交屋（件）</p>
                             <p class="text-2xl font-bold text-gold-700 mt-1" id="stat-pending-tasks">0</p>
                         </div>
                         <div class="bg-white p-4 rounded-xl shadow-xs border border-gold-100">
@@ -492,7 +493,7 @@
                         <p class="mt-1 text-xs text-gray-500">可依姓名、電話、日期或接待人員快速查詢</p>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        <input id="team-customer-search" oninput="renderRecentCustomers()" type="search" placeholder="搜尋姓名或電話" class="border border-gray-300 rounded-xl p-3 text-sm">
+                        <input id="team-customer-search" oninput="renderRecentCustomers()" type="search" placeholder="姓名、電話、戶別或車位" class="border border-gray-300 rounded-xl p-3 text-sm">
                         <input id="team-customer-date" onchange="renderRecentCustomers()" type="date" class="border border-gray-300 rounded-xl p-3 text-sm">
                         <button type="button" onclick="clearTeamFilters()" class="border border-gray-300 rounded-xl p-3 text-sm font-bold text-gray-600">清除篩選</button>
                     </div>
@@ -738,7 +739,7 @@
 
                 <div class="bg-white p-4 rounded-2xl shadow-sm border border-gold-200 space-y-4">
                     <div class="flex flex-col sm:flex-row gap-3">
-                        <input type="text" id="customer-search-input" oninput="renderCustomerList()" placeholder="搜尋姓名、電話..." class="flex-grow border border-gray-300 rounded-lg p-2.5 text-sm">
+                        <input type="text" id="customer-search-input" oninput="renderCustomerList()" placeholder="姓名、電話、戶別或車位" class="flex-grow border border-gray-300 rounded-lg p-2.5 text-sm">
                         <select id="customer-filter-status" onchange="renderCustomerList()" class="border border-gray-300 rounded-lg p-2.5 text-sm">
                             <option value="">所有狀態</option>
                             <option value="初訪">初訪</option>
@@ -876,7 +877,7 @@
                     <div class="report-summary-grid">
                         <div class="report-summary-card"><span>初訪組數</span><strong id="report-first-count">0</strong></div>
                         <div class="report-summary-card"><span>回籠組數</span><strong id="report-return-count">0</strong></div>
-                        <div class="report-summary-card"><span>成交件數</span><strong id="report-deal-count">0</strong></div>
+                        <div class="report-summary-card"><span>成交件數</span><strong id="report-deal-count">0</strong><span id="report-deal-homes"></span></div>
                     </div>
                 </div>
 
@@ -1173,7 +1174,7 @@
 
         </div>
         <!-- 版本號：確認手機是否載入最新前端與後端 -->
-        <p id="crm-version-line" class="text-center text-xs text-gray-400 mt-6 py-2">前端 2026-12-12-mobile · 後端 讀取中…</p>
+        <p id="crm-version-line" class="text-center text-xs text-gray-400 mt-6 py-2">前端 2026-12-12-multi · 後端 讀取中…</p>
     </main>
 
     <div id="crm-action-modal" class="crm-modal hidden" role="dialog" aria-modal="true">
@@ -1321,7 +1322,7 @@
         function applyDefaultUserPermissions(role) { renderUserPermissionControls(roleDefaultPermissions(role)); }
 
         // 前端每次發布更新此日期；後端版本由 GET 健康檢查取得，失敗時顯示 unknown，不猜測。
-        const CRM_FRONTEND_BUILD = '2026-12-12-mobile';
+        const CRM_FRONTEND_BUILD = '2026-12-12-multi';
         async function showCrmVersion() {
             const line = document.getElementById('crm-version-line');
             if (!line) return;
@@ -1619,7 +1620,7 @@
             return (Array.isArray(customers) ? customers : []).filter(row =>
                 row && String(row.成交狀態 || '').trim() === '正式成交' &&
                 appointmentDateKey(String(row.成交日期 || '').trim()).slice(0, 7) === month
-            ).length;
+            ).reduce((total,row) => total + (globalThis.HXDeals?.count(row.成交戶別) ?? 1), 0);
         }
 
         function updateMonthlyCustomerStats(now = new Date()) {
@@ -2026,7 +2027,7 @@
             const id = data.id || '';
             delete data.id;
             if (currentUser.role === '銷售主任') data.接待人員 = normalizeReceptionStaffName(currentUser.name);
-            if (!confirmNoDuplicateDeal(data, id)) {
+            if (!collectDealInputs(event.target, data) || !confirmNoDuplicateDeal(data, id)) {
                 submitButton.disabled = false;
                 submitButton.innerText = originalButtonText;
                 return;
@@ -2149,6 +2150,7 @@
             const form = document.getElementById('customer-form-element');
             Object.keys(row).forEach(key => { if (form.elements[key] && form.elements[key].type !== 'file') form.elements[key].value = row[key] ?? ''; });
             form.elements.id.value = row.id;
+            globalThis.HXDeals?.mount(form, row);
             document.getElementById('customer-submit').innerText = '儲存客戶修改';
             switchView('customer-form');
             window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -2158,6 +2160,7 @@
             const form = document.getElementById('customer-form-element');
             if (!form) return;
             form.reset(); form.elements.id.value = '';
+            globalThis.HXDeals?.mount(form, {});
             document.getElementById('customer-submit').innerText = '儲存客戶資料';
             document.getElementById('customer-submit').disabled = false;
         }
@@ -2186,7 +2189,7 @@
             const statusFilter = document.getElementById('customer-filter-status').value;
 
             const filtered = appData.customers.filter(c => {
-                const matchSearch = String(c.姓名 ?? '').toLowerCase().includes(search) || String(c.電話 ?? '').includes(search);
+                const matchSearch = String(c.姓名 ?? '').toLowerCase().includes(search) || String(c.電話 ?? '').includes(search) || (globalThis.HXDeals?.search(c) || '').toLowerCase().includes(search);
                 const matchStatus = !statusFilter || c.訪客類別 === statusFilter || c.成交狀態 === statusFilter;
                 return matchSearch && matchStatus;
             });
@@ -2323,7 +2326,7 @@
             const rows = (appData.teamCustomers || []).filter(row => {
                 const matchesDate = !date || String(row.訪客日期 || '').slice(0, 10) === date;
                 const matchesStaff = !activeTeamStaff || row.接待人員 === activeTeamStaff;
-                const haystack = `${row.姓名 || ''} ${row.電話 || ''}`.toLowerCase();
+                const haystack = `${row.姓名 || ''} ${row.電話 || ''}`.toLowerCase() + ' ' + (globalThis.HXDeals?.search(row) || '').toLowerCase();
                 return matchesDate && matchesStaff && (!search || haystack.includes(search));
             }).sort((a, b) => String(b.訪客日期 || '').localeCompare(String(a.訪客日期 || '')));
             if (!rows.length) {
@@ -2432,12 +2435,13 @@
                     <input type="hidden" name="成交狀態" value="正式成交">
                     <button type="submit" class="w-full action-pill action-deal py-3">儲存成交與簽約資料</button>
                 </form>`, '成交管理');
+            globalThis.HXDeals?.mount(document.querySelector('#modal-content form'), customer);
         }
 
         async function submitDealEditor(event, id) {
             event.preventDefault();
             const data = Object.fromEntries(new FormData(event.target).entries());
-            if (!confirmNoDuplicateDeal(data, id)) return;
+            if (!collectDealInputs(event.target, data) || !confirmNoDuplicateDeal(data, id)) return;
             const newDeal = isNewFormalDeal(data, id);
             const result = await apiPost('updateCustomerProgress', data, id);
             if (!result) return;
@@ -2487,6 +2491,8 @@
             const linkedTask = result?.linkedTask || null;
             const customerResult = { ...(result || {}) };
             delete customerResult.linkedTask;
+            if (appData.priceMenu && Array.isArray(customerResult.soldHouses)) appData.priceMenu.soldHouses = customerResult.soldHouses;
+            delete customerResult.soldHouses;
             applyCustomerWriteResult(customerResult, customerId);
             if (linkedTask) {
                 upsertLocalRecord('tasks', linkedTask, linkedTask.id);
@@ -2767,13 +2773,23 @@
                 || Boolean(String(task?.交屋完成時間 || '').trim());
         }
 
-        // 同一戶已有別的客戶正式成交（簽約未取消）時，存檔前提醒，避免重複登記。
-        function findDuplicateDeal(unitText, customerId) {
-            const key = normalizeTaskUnitKey(unitText);
-            if (!key) return null;
+        function collectDealInputs(form, data) {
+            if (!('成交戶別' in data) && !('車位編號' in data) && data.成交狀態 !== '正式成交') return true;
+            if (globalThis.HXDeals) return HXDeals.collect(form, data);
+            alert('成交欄位載入不完整，請重新開啟工作台。');
+            return false;
+        }
+
+        // 依現有可見名單檢查每一戶、每一個車位，保留現場原有確認流程。
+        function findDuplicateDeal(data, customerId) {
             const rows = [...(appData.teamCustomers || []), ...(appData.customers || [])];
-            return rows.find(row => String(row.id) !== String(customerId || '') && row.成交狀態 === '正式成交'
-                && row.簽約狀態 !== '取消' && normalizeTaskUnitKey(row.成交戶別) === key) || null;
+            for (const row of rows) {
+                if (String(row.id) === String(customerId || '') || row.成交狀態 !== '正式成交' || ['取消','已取消','退戶'].includes(row.簽約狀態)) continue;
+                const house = HXDeals.overlap(data.成交戶別, row.成交戶別, false);
+                const car = HXDeals.overlap(data.車位編號, row.車位編號, true);
+                if (house || car) return {row, match:house || car};
+            }
+            return null;
         }
 
         // 這次存檔是否把客戶「變成」正式成交（原本不是），用來觸發節慶祝賀。
@@ -2785,10 +2801,11 @@
         }
 
         function confirmNoDuplicateDeal(data, customerId) {
-            if (data.成交狀態 !== '正式成交' || !String(data.成交戶別 || '').trim()) return true;
-            const duplicate = findDuplicateDeal(data.成交戶別, customerId);
+            if (data.成交狀態 !== '正式成交' || data.簽約狀態 === '取消') return true;
+            const duplicate = findDuplicateDeal(data, customerId);
             if (!duplicate) return true;
-            return confirm(`「${data.成交戶別}」已經有一筆正式成交（${duplicate.成交日期 || duplicate.訪客日期 || '日期未填'}，接待：${duplicate.接待人員 || '未填'}）。\n同一戶重複成交會讓成交數與銷控重複計算。\n\n確定還要儲存嗎？`);
+            const row = duplicate.row;
+            return confirm('「' + duplicate.match + '」已有一筆正式成交（' + (row.成交日期 || row.訪客日期 || '日期未填') + '，接待：' + (row.接待人員 || '未填') + '）。\n請確認戶別和車位是否重複。確定要儲存嗎？');
         }
 
         // 成交總價統一成「萬」：「1415萬」「1167」→ 萬；超過 10 萬的純數字視為元。無法判讀回傳 null（顯示未知，不寫 0）。
@@ -3635,6 +3652,8 @@
             document.getElementById('report-first-count').innerText = visitRows.filter(row => String(row.訪客類別 || '') === '初訪').length;
             document.getElementById('report-return-count').innerText = visitRows.filter(row => ['回籠', '再訪'].includes(String(row.訪客類別 || ''))).length;
             document.getElementById('report-deal-count').innerText = dealRows.length;
+            const homes = document.getElementById('report-deal-homes');
+            if (homes && globalThis.HXDeals) homes.innerText = '共 ' + dealRows.reduce((n,r) => n + HXDeals.count(r.成交戶別), 0) + ' 戶';
             document.getElementById('report-updated-at').innerText = `更新 ${new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' })}`;
 
             renderSalesStaffStats(visitRows, dealRows);

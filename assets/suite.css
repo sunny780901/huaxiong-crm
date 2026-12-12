@@ -301,3 +301,27 @@
 #hx-app .view-section .task-stage-datetime-wrap input+input{text-align:left}
 #hx-app .crm-modal-panel{scroll-padding-block:12px calc(16px + env(safe-area-inset-bottom))}
 
+
+
+/* 同一位客戶的成交資產，只保留一組共同金額與簽約資料。 */
+#hx-app .hx-assets{
+ grid-column:1/-1!important;min-width:0;padding:12px;border-radius:17px;
+ border:1px solid #b7d8ec;background:linear-gradient(126deg,#ffffffab,#e3f4ff8c);
+ box-shadow:inset 0 1px 0 #fff9;color:#183b57;container-type:inline-size
+}
+#hx-app .hx-asset-title{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 9px;font-size:15px}
+#hx-app .hx-asset-count{font-size:13px;font-weight:700;color:#07588d;background:#d9efff;border:1px solid #bce2f6;padding:2px 9px;border-radius:20px;font-variant-numeric:tabular-nums}
+#hx-app .hx-asset-grid{display:grid;gap:9px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#hx-app .hx-asset-cell{display:grid;gap:4px;min-width:0;margin:0}
+#hx-app .hx-asset-cell>span{font-size:13px;color:#385c72;font-weight:650}
+#hx-app .hx-assets .hx-asset-cell>input{width:100%;min-width:0;margin:0;padding:9px 6px!important;text-align:center;min-height:45px;font-size:16px;border-radius:11px;background:#ffffffed}
+#hx-app .hx-asset-cell>input::placeholder{color:#7895a7;opacity:.91}
+#hx-app .hx-assets .hx-asset-error,#hx-app .hx-assets .hx-asset-note{font-size:13px;line-height:1.6;color:#335c75;margin:8px 0 0;overflow-wrap:anywhere}
+#hx-app .hx-assets.hx-invalid{border-color:#bb5634}
+#hx-app .hx-assets.hx-invalid .hx-asset-error{color:#a02c18;font-weight:700}
+#hx-app #report-deal-homes{display:block;margin-top:6px;color:#15587b;font-size:13px}
+#hx-app :is(#tasks-list-container,#modal-content,#view-team-overview) :is(h3,h4,p,b){overflow-wrap:anywhere}
+@container (min-width: 256px){#hx-app .hx-homes{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@container (min-width: 452px){#hx-app .hx-cars{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@container (max-width: 255px){#hx-app .hx-homes .hx-asset-cell:last-child{grid-column:1/-1}}
+

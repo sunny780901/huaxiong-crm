@@ -52,9 +52,9 @@ const client=id=>clientsList().find(p=>p.personId===id);
 const related=(table,id)=>db[table].filter(r=>r.personId===id&&visible(r));
 const activeTasks=()=>db.tasks.filter(t=>visible(t)&&!t.取消);
 function nextStage(t){return stages.find(k=>!t[k+'完成時間'])||''}
-function isSold(id){return db.customers.some(x=>formal(x)&&unitKey(x.成交戶別)===id)}
+function isSold(id){return db.customers.some(x=>formal(x)&&HXDeals.keys(x.成交戶別,false).includes(id))}
 function available(id){return valid(homes.get(id))&&!isSold(id)}
-function soldPark(id){return db.customers.some(x=>formal(x)&&String(x.車位編號||'').toUpperCase().split(/[、,，;；\s]+/).includes(id))}
+function soldPark(id){return db.customers.some(x=>formal(x)&&HXDeals.overlap(x.車位編號,id,true))}
 const parkOK=id=>valid(parks.get(id))&&!soldPark(id);
 function noteFollow(d,p,desc,date){
  const r=d.customers.find(x=>x.id===p.id);if(!r||!visible(r))throw Error('客戶未開放。');
@@ -295,7 +295,7 @@ function matchesTeam(p,q){
  if(!key)return true;
  const digits=tel(q);
  return (/^\+?\d+$/.test(key)&&digits.length>=3&&tel(p.電話).includes(digits))||
-  [p.姓名,p.接待人員,p.訪客日期,p.電話,p.成交戶別,p.賞屋戶別,full(p),p.車位編號,p.需求房型,p.居住行政區,p.來源管道,p.客戶磨點,p.接待補充].some(v=>compact(v).includes(key));
+  [p.姓名,p.接待人員,p.訪客日期,p.電話,HXDeals.search(p),p.賞屋戶別,full(p),p.車位編號,p.需求房型,p.居住行政區,p.來源管道,p.客戶磨點,p.接待補充].some(v=>compact(v).includes(key));
 }
 function teamItem(p){
  const name=String(p.姓名||'未填稱呼'),detail=[p.訪客日期,last4(p),p.成交戶別||full(p)||p.賞屋戶別,p.需求房型].filter(Boolean);
@@ -547,7 +547,7 @@ function clientAllows(p,f){
 }
 function findClients(q){
  const key=compact(q),phone=tel(q);
- return clientsList().filter(p=>!key||db.calls.some(c=>visible(c)&&c.personId===p.personId&&compact(c.memo).includes(key))||(/^\+?\d+$/.test(key)&&phone.length>=3&&tel(p.電話).includes(phone))||[p.姓名,p.電話,p.成交戶別,p.賞屋戶別,full(p),p.購屋預算,p.來源管道,p.居住行政區,p.客戶磨點,p.接待補充,p.需求房型,p.車位編號].some(v=>compact(v).includes(key)))
+ return clientsList().filter(p=>!key||db.calls.some(c=>visible(c)&&c.personId===p.personId&&compact(c.memo).includes(key))||(/^\+?\d+$/.test(key)&&phone.length>=3&&tel(p.電話).includes(phone))||[p.姓名,p.電話,HXDeals.search(p),p.賞屋戶別,full(p),p.購屋預算,p.來源管道,p.居住行政區,p.客戶磨點,p.接待補充,p.需求房型,p.車位編號].some(v=>compact(v).includes(key)))
 }
 const toolsList=[
  ...(canTeam()?[['全組客戶','scope','team','團隊客戶 主管 名單','users']]:[]),
