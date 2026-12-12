@@ -443,6 +443,63 @@ h2{font-size:clamp(34px,3.25vw,54px);font-weight:600;line-height:1.06;letter-spa
     .item .tag{font-size:11.5px;padding-inline:4px}
   }
 
+/* 外層對話框是唯一縱向捲動區，畫布保留橫向旋轉。 */
+:host{min-width:0;min-height:100%;overflow:visible}
+#hxPlanJump{display:none}
+@media(max-width:900px){
+ header{position:sticky;top:0;z-index:20;padding:9px 14px;gap:9px 12px;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);height:auto;background:linear-gradient(120deg,#fafdfdf5,#def2fff7)}
+ .identity{grid-column:1;grid-row:1;min-width:0;gap:7px}
+ .search{grid-column:2;grid-row:1;min-width:0;max-width:100%}
+ .search input{min-width:0;width:100%;padding-right:34px;font-size:16px;line-height:1.2;height:39px}
+ .search input::placeholder{font-size:13px}
+ .search form button{width:34px;height:38px}
+ .modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-column:1/-1;grid-row:2;justify-self:stretch;gap:4px;padding:3px}
+ .modes button,.modes #hxPlanJump{min-width:0;padding:0 6px;gap:5px;font-size:14px;min-height:40px;white-space:nowrap}
+ .modes #hxPlanJump{display:flex;background:#fafeff;color:#075e95;box-shadow:0 2px 4px #307aa625}
+ .model{height:clamp(310px,46svh,480px)}
+ #stage{touch-action:pan-y pinch-zoom}
+ .deck-region{margin:auto;transform:none;width:min(100%,590px)}
+ .ghost{display:none}
+ .deck{margin:9px 0 calc(12px + env(safe-area-inset-bottom))}
+ .glass{--pad:15px}
+ .card-meta{margin:7px 0 9px}
+ .plan{margin-bottom:11px}
+ .plan canvas{height:clamp(116px,37vw,222px)}
+ #records{overscroll-behavior-y:auto}
+ [data-view="housing"] #records{height:auto}
+ .rail .keys{max-height:clamp(140px,24svh,300px)}
+ .rail{top:44%}
+ .dock{bottom:27px}
+ #dragHint{bottom:4px}
+ .list-hd,.item{grid-template-columns:.78fr 1.03fr .83fr minmax(72px,1fr);gap:4px}
+}
+@media(max-width:375px){
+ header{padding-inline:9px;gap:8px}
+ .identity h1{font-size:16px;letter-spacing:.04em}
+ .search input{padding-left:9px}
+ .search input::placeholder{font-size:12px}
+ .modes button,.modes #hxPlanJump{padding-inline:3px;gap:3px;font-size:13px}
+ .glass{--pad:11px}
+ .card-meta{gap:4px;flex-wrap:wrap;font-size:12px}
+ .list-hd,.item{font-size:12px}
+ .rail button{font-size:12px}
+}
+@media(max-width:900px) and (max-height:520px){
+ header{padding-block:5px;gap:5px}
+ .plan canvas{height:clamp(105px,40svh,165px)}
+ .model{height:285px}
+ .rail .keys{max-height:133px}
+ .card-meta{margin:5px 0}
+}
+@media(min-width:651px) and (max-width:900px) and (max-height:520px){
+ header{grid-template-columns:auto minmax(260px,1fr) minmax(130px,200px);height:60px;gap:6px}
+ .modes{grid-column:2;grid-row:1}
+ .search{grid-column:3;grid-row:1}
+ .identity h1{font-size:16px}
+ #exitProjection span{display:none}
+ .modes button,.modes #hxPlanJump{font-size:13px;padding:0 3px}
+}
+
 </style>
 <div class="shell">
   <header>
@@ -450,6 +507,7 @@ h2{font-size:clamp(34px,3.25vw,54px);font-weight:600;line-height:1.06;letter-spa
     <nav class="modes" aria-label="投影模式">
       <button type="button" data-mode="housing" aria-pressed="true"><i class="ico" aria-hidden="true">⌂</i>銷控表</button>
       <button type="button" data-mode="parking" aria-pressed="false"><i class="ico" aria-hidden="true">P</i>車位表</button>
+      <button type="button" id="hxPlanJump" aria-controls="sheet">看平面圖</button>
     </nav>
     <div class="search">
       <form id="find" role="search">
@@ -693,7 +751,26 @@ h2{font-size:clamp(34px,3.25vw,54px);font-weight:600;line-height:1.06;letter-spa
     shakeIn(dir);
     $("announcement").textContent=(housing()?view.wing+" 棟 ":"")+floorName(currentFloor());
   }
-  function setMode(mode){
+  const handheld=matchMedia("(max-width:900px)");
+const jump=$("hxPlanJump"), topBar=root.querySelector("header");
+function jumpText(){
+ const text=dialog.scrollTop>100?"回立體圖":housing()?"看平面圖":"車位清單";
+ if(jump.textContent!==text)jump.textContent=text;
+}
+function jumpToSheet(){
+ const bounds=dialog.getBoundingClientRect(),banner=topBar.offsetHeight;
+ const card=sheet.getBoundingClientRect();
+ const top=dialog.scrollTop+card.top-bounds.top-banner-8;
+ const lower=housing()?$("planBox").getBoundingClientRect().bottom:card.top;
+ const fit=dialog.scrollTop+lower-bounds.bottom+12;
+ dialog.scrollTop=Math.max(0,top,fit);jumpText();
+}
+jump.addEventListener("click",()=>{
+ if(dialog.scrollTop>100){dialog.scrollTop=0;jumpText()}else jumpToSheet();
+});
+dialog.addEventListener("scroll",jumpText,{passive:true,signal:lifetime.signal});
+function setMode(mode){
+ dialog.scrollTop=0;
     if(mode===view.mode){shakeIn(1,true);revealModel();return;}
     if(mode==="parking"){
       const assigned = references.get(view.unit);
@@ -708,6 +785,7 @@ h2{font-size:clamp(34px,3.25vw,54px);font-weight:600;line-height:1.06;letter-spa
   function renderPage(){
     const isHome=housing();
     $("display").dataset.view=view.mode;
+  jumpText();
     all("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mode===view.mode)));
     all("[data-wing]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.wing===view.wing)));
     $("floor").textContent=floorName(currentFloor());
@@ -1553,7 +1631,7 @@ h2{font-size:clamp(34px,3.25vw,54px);font-weight:600;line-height:1.06;letter-spa
     stage.addEventListener("pointerleave",hide);
     stage.addEventListener("contextmenu",e=>e.preventDefault());
     stage.addEventListener("wheel",e=>{
-      if(e.ctrlKey || e.deltaY===0) return;
+      if(e.ctrlKey || e.deltaY===0 || handheld.matches) return;
       e.preventDefault(); zoomBy(e.deltaY<0?1.18:1/1.18);
     },{passive:false});
     all("[data-camera]").forEach(b=>b.onclick=()=>{

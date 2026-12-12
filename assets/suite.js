@@ -2,6 +2,15 @@
 window.HXUI=(()=>{
  'use strict';
  const $=id=>document.getElementById(id);
+ // 僅限首次讀取，使用者決定是否重新連線。離開讀取頁後不干預輸入或送出。
+ window.addEventListener('DOMContentLoaded',()=>{
+  const startup=$('hx-startup');
+  if(!startup)return;
+  const visible=()=>startup.isConnected&&!$('hx-gate').hidden&&!$('loading-screen').classList.contains('hidden');
+  const retry=$('hx-reconnect');
+  retry.addEventListener('click',()=>{if(visible()){retry.disabled=true;window.location.reload()}});
+  setTimeout(()=>{if(visible())$('hx-slow').hidden=false},15000);
+ },{once:true});
  const paths={
  home:'M3 10 12 3l9 7v9a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2z',
  users:'M15 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M12.5 7.5a4 4 0 1 0-8 0 4 4 0 0 0 8 0M16 4a4 4 0 0 1 0 7.4M18 15a4.5 4.5 0 0 1 4 4.5V21',

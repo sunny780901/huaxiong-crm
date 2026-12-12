@@ -50,7 +50,7 @@ table{width:100%;border-collapse:collapse;font-size:14px;text-align:left;white-s
 .modules{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.modules .btn{padding:14px 5px}
 .sideQuote{position:sticky;top:12px}.slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;overflow-y:auto;max-height:214px;padding:3px;overscroll-behavior:contain}.slots .choice,.choices .choice{padding:9px;min-width:0}.slots small{font-size:12px}.slots .choice{padding-inline:4px}.slots .choice:disabled{font-size:13px;color:#536d7a;background:#edf2f8}.tab{justify-content:center}
 #legacy{width:min(1100px,100%);padding:12px;margin:auto}#legacy .panel{padding:7px 15px;border-radius:16px;margin-bottom:9px}#oldFrame{display:block;width:100%;height:calc(100vh - 95px);height:calc(100dvh - 95px);border:none;border-radius:18px;background:#eaf6ff}
-#hxPriceProjection{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;overflow:hidden;background:#eaf7ff}#hxPriceProjection::backdrop{background:#274e7085}html:has(#hxPriceProjection[open]),body:has(#hxPriceProjection[open]){overflow:hidden}
+#hxPriceProjection{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;background:#eaf7ff}#hxPriceProjection::backdrop{background:#274e7085}html:has(#hxPriceProjection[open]),body:has(#hxPriceProjection[open]){overflow:hidden}
 @media(max-width:895px){.sideQuote{position:static}.slots{max-height:202px}.note{font-size:14px}.modules .btn{font-size:13px}.nav{background:#f6fcfff7}#legacy{padding:6px}#legacy .panel{padding:6px 9px}#legacyTitle{font-size:15px}#oldFrame{height:calc(100dvh - 81px)}}
 @media(max-width:540px){.countergrid .soft{padding:9px 7px}.countergrid .soft small{font-size:12px}.countergrid{gap:5px}.countergrid .bill{font-size:23px}.slots{grid-template-columns:repeat(3,minmax(0,1fr))}.slot .choice,.choices .choice{font-size:13px;padding-inline:5px}.modules{grid-template-columns:repeat(2,1fr)}.pair .btn{font-size:13px;padding:9px 7px}.hero p{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;max-width:57%}.dateInput{max-width:165px}.head p{font-size:13px}#legacy .btn{padding:8px}.caption{white-space:nowrap}.stat .caption{font-size:12px}.stat{gap:4px}.note{line-height:1.56}.item .line{max-width:100%}.item .btn{flex:none}.time{min-width:47px}.line .grow{overflow:hidden}.tablet{display:none}.subactions .btn{font-size:13px}.subactions{gap:5px}.dlg .countergrid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:369px){.stat .caption{font-size:11.5px}.stat .iconbox .ic{width:14px}.dateInput{max-width:142px}.stat{gap:1px}.countergrid .soft small{font-size:11px}.hero p{max-width:60%}.pair input[type=date]{padding-inline:4px;font-size:13px}.tab{padding-inline:8px}.dlg .btn{padding-inline:9px}}
@@ -100,3 +100,44 @@ table{width:100%;border-collapse:collapse;font-size:14px;text-align:left;white-s
 .hx-quick.shortcuts{grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}.hx-quick.shortcuts .btn{min-width:0;padding:12px 5px;line-height:1.35}.hx-quick.shortcuts [data-id="schedule"]{color:#005958;background:linear-gradient(124deg,#e3fff8,#bcf6ec);border-color:#74cdc5}.hx-tools{display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr))}.hx-tools>.btn{display:flex;gap:14px;justify-content:start;min-height:80px;padding:18px 15px;text-align:left;line-height:1.5;color:var(--ink);background:linear-gradient(125deg,#fff,#e5f5ffb3);border-color:#a6d4f3;box-shadow:0 4px 10px #2a7ca009}.hx-tools>.btn svg{color:var(--blue);padding:8px;width:41px;height:41px;border-radius:13px;background:#d6edff}.hx-tools>.btn:first-child svg{color:#00736a;background:#ccf6ef}.hx-support{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}.hx-support button{font-size:14px}.hx-manager{margin:12px 0 16px}.hx-tools>.btn:hover{border-color:#1194db;background:#fff}
 @media(max-width:1020px){.hx-quick.shortcuts{grid-template-columns:repeat(3,minmax(0,1fr))}.hx-tools{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.hx-quick.shortcuts{grid-template-columns:1fr 1fr;gap:6px}.hx-quick.shortcuts .btn{padding:9px 4px;min-height:45px}.hx-tools{gap:8px}.hx-tools>.btn{padding:12px 8px;display:flex;align-items:start;flex-direction:column;gap:9px;min-height:94px;font-size:15px;letter-spacing:0}.hx-tools>.btn svg{width:34px;height:34px;padding:6px}.hx-support{justify-content:center}}
+
+/* 接待、預約、來電及追蹤表單共用手機欄寬。 */
+#modal .dlg,#modal .dlg form,#modal :is(.pair,.pair>*,.tri,.tri>*,.sourceLine,.sourceLine>*,label),.hx-query>*,.lookupFields>*{min-width:0;min-inline-size:0}
+#modal .dlg form .pair{display:grid;align-items:end;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#modal .dlg form .date-time-pair{grid-template-columns:repeat(auto-fit,minmax(min(196px,100%),1fr))}
+#modal form :is(input:not([type=checkbox]):not([type=radio]),textarea,select){display:block;box-sizing:border-box;min-width:0;min-inline-size:0;width:100%;max-width:100%;max-inline-size:100%;line-height:1.38}
+#modal form :is(input:not([type=checkbox]):not([type=radio]),select){height:46px;min-height:46px}
+#modal form :is(input[type=date],input[type=time],input[type=datetime-local]),#work input[type=date]{color-scheme:light;min-width:0;min-inline-size:0;font-size:16px;text-align:left;max-width:100%;margin:0;padding:8px 10px;height:46px;box-sizing:border-box}
+#modal form :is(input[type=date],input[type=time],input[type=datetime-local]){width:100%;inline-size:100%}
+:is(#modal,#work) :is(input[type=date],input[type=time],input[type=datetime-local])::-webkit-date-and-time-value{text-align:left;min-width:0;margin:0;line-height:1.4}
+@supports(-webkit-touch-callout:none){
+ :is(#modal,#work) :is(input[type=date],input[type=time],input[type=datetime-local]){-webkit-appearance:none;appearance:none;text-align:left}
+}
+#modal{overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}
+#modal .titlebar{gap:10px}
+#modal .titlebar h2{min-width:0;overflow-wrap:anywhere}
+#modal .titlebar button{flex:none}
+#modal .chips{flex-wrap:wrap}
+#hxPriceProjection{height:100%;height:100dvh;max-height:100%}
+@media(max-width:659px){
+ #modal .dlg form .date-time-pair{grid-template-columns:minmax(0,1fr);gap:11px}
+ #modal .dlg form .tri{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(108px,100%),1fr));gap:8px}
+ #modal .dlg form .tri>*{min-width:0}
+ #modal .dlg form .tri :is(select,input){font-size:16px;padding-inline:8px}
+ #modal .dlg form label{line-height:1.45}
+ #modal .dlg form>.chips .chip{flex:1 1 48px;min-width:0}
+ #modal .dlg .sourceLine .chips button{flex:1 1 52px}
+ #work .dateInput{max-width:100%;width:100%;flex:1 0 100%}
+ #work .lookupFields{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #work .lookupFields .check{grid-column:1/-1;min-height:38px}
+ #work .lookupFields select{font-size:16px}
+}
+@media(max-width:412px){
+ #modal .dlg form .tri{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #modal .dlg form .tri>:last-child:nth-child(odd){grid-column:1/-1}
+}
+@media(max-width:359px){#modal .dlg{padding-inline:13px}#modal .dlg form .pair{gap:8px}#modal .dlg form .pair :is(input,select){padding-inline:7px}}
+#modal{scroll-padding-block:62px calc(76px + env(safe-area-inset-bottom))}
+#modal .intake .btn[type=submit]{bottom:env(safe-area-inset-bottom);box-shadow:0 0 0 7px #eef8ff,0 -7px 14px #346c9415}
+#modal :is(input,textarea,select){scroll-margin-block:8px}
+

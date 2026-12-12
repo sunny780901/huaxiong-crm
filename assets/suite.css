@@ -254,3 +254,50 @@
 @media(max-width:900px){#hx-app #crm-save-toast{bottom:calc(84px + env(safe-area-inset-bottom));max-width:calc(100% - 32px)}}
 #hx-app #view-dashboard .module-grid button>div{box-shadow:0 4px 10px #25679a12!important}
 
+
+/* 首次登入用固定正方形，不旋轉整個容器。 */
+#hx-startup{display:grid;justify-items:center;align-content:center;gap:14px;padding:8px 0;text-align:center;min-width:0}
+#hx-startup .hx-ring{display:block;margin:0;box-sizing:border-box;width:36px;height:36px;border:4px solid #c9e7fa;border-top-color:#0569ae;border-right-color:#3ba4d5;border-radius:50%;animation:hx-busy 1s linear infinite}
+#hx-app #hx-startup>p{font-size:16px;color:#245779;font-weight:650;margin:0}
+#hx-startup #hx-slow{max-width:340px;color:#315e7b}
+#hx-startup #hx-slow p{font-size:14px}
+@keyframes hx-busy{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#hx-startup .hx-ring{animation:none}}
+/* 讓日期、時間等原生欄位跟隨欄寬，保留原選擇器及鍵盤操作。 */
+#hx-app :is(.view-section,.crm-modal-panel) :is(input:not([type=checkbox]):not([type=radio]):not([type=hidden]),select,textarea){box-sizing:border-box;min-inline-size:0;max-inline-size:100%}
+#hx-app :is(.view-section,.crm-modal-panel) :is(input[type=date],input[type=time],input[type=datetime-local]){display:block;line-height:1.35;height:46px;max-height:none;min-width:0;padding:8px 10px;vertical-align:middle;font-size:16px;color-scheme:light}
+#hx-app :is(.view-section,.crm-modal-panel) form :is(input[type=date],input[type=time],input[type=datetime-local]){width:100%;inline-size:100%}
+#hx-app :is(.view-section,.crm-modal-panel) :is(fieldset,form,.grid,.grid>*,label,.task-stage-controls,.task-stage-actions,.task-stage-datetime-wrap){min-inline-size:0}
+#hx-app :is(.view-section,.crm-modal-panel) :is(input[type=date],input[type=time],input[type=datetime-local])::-webkit-date-and-time-value{text-align:left;min-width:0;margin:0;line-height:1.4}
+@supports(-webkit-touch-callout:none){
+ #hx-app :is(.view-section,.crm-modal-panel) :is(input[type=date],input[type=time],input[type=datetime-local]){-webkit-appearance:none;appearance:none;text-align:left}
+}
+#hx-app .view-section .task-stage-datetime-wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,198px),1fr));gap:8px;overflow:visible;border:0;background:none}
+#hx-app .view-section .task-stage-datetime-wrap input{width:100%;font-size:16px;max-height:none}
+#hx-app .view-section .task-stage input[type=number]{min-width:0;max-width:100%;height:45px;max-height:none;padding:8px}
+#hx-app .view-section .task-stage-actions{flex-wrap:wrap;gap:6px}
+#hx-app .view-section .task-stage button{height:auto;min-height:40px;white-space:normal;font-size:14px}
+#hx-app .view-section .task-stage{align-items:start;padding:10px;gap:10px;grid-template-columns:4.2rem minmax(0,1fr)}
+#hx-app .view-section .task-stage-name{font-size:14px;white-space:normal}
+#hx-app .view-section .task-stage-controls{gap:8px}
+#hx-app .view-section .task-stage-controls>label{grid-column:1/-1}
+#hx-app .crm-modal-panel :is(input[type=date],input[type=time],input[type=datetime-local]){width:100%}
+@media(max-width:650px){
+ #hx-app .view-section .task-stage,#hx-app .view-section .task-stage-controls{grid-template-columns:minmax(0,1fr)}
+ #hx-app .view-section .task-stage-actions>button{flex:1}
+ #hx-app :is(.crm-modal-panel,.view-section) .grid:has(>div>input[type=date]):not(.task-stage-controls){min-width:0}
+ #hx-app .crm-modal-panel .grid:has(input[type=date]){grid-template-columns:minmax(0,1fr)}
+ #hx-app .crm-modal-panel .grid:has(input[type=date])>*{grid-column:auto}
+ #hx-app #team-customer-date{width:100%;flex-basis:100%}
+ #hx-app .view-section .flex:has(>#team-customer-date){flex-wrap:wrap}
+ #hx-app .view-section .flex:has(>#team-customer-date)>*{min-width:0;max-width:100%}
+ #hx-app .view-section #report-anchor-date{width:100%;margin:0}
+ #hx-app .view-section #task-form fieldset{width:100%;padding:0}
+ #hx-app .view-section #task-form :is(input,select){width:100%;min-width:0}
+ #hx-app .view-section #hx-leave-form label{min-width:0}
+ #hx-app .view-section #hx-leave-form input[type=date]{width:100%}
+ #hx-app .crm-modal-panel{overscroll-behavior:contain;padding:16px}
+}
+#hx-app .view-section .task-stage-datetime-wrap input+input{text-align:left}
+#hx-app .crm-modal-panel{scroll-padding-block:12px calc(16px + env(safe-area-inset-bottom))}
+

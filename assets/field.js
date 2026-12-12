@@ -414,7 +414,7 @@ function callForm(id,person=''){
  attemptId=prev?.id||uid();
  const customer=client(owner);
  dialog(prev?'補正這一筆來電':'來電快記',form('call',prev?.id||'',
- '<div class="pair">'+field('日期','date',prev?.date||today(),'required type="date" max="'+today()+'"')+field('時間','time',prev?.time||now().slice(11,16),'type="time" required')+'</div>'+
+ '<div class="pair date-time-pair">'+field('日期','date',prev?.date||today(),'required type="date" max="'+today()+'"')+field('時間','time',prev?.time||now().slice(11,16),'type="time" required')+'</div>'+
  '<div class="pair">'+select('來源','source',opt(sources,source))+select('地區','area',opt(areas,prev?.area||'待確認'))+'</div>'+
  entryChips('source',['FB','POP','591','介紹','路過'].map(k=>[k,k]),source)+
  select('結果','result',opt(['詢問格局','想約看屋','詢問車位','需要回電','其他'],prev?.result))+
@@ -705,7 +705,7 @@ function intake(kind='intake',id='',unit=''){
  const when=v.when??r?.下次追蹤日??'';
  const main=`<div class="entryTop"><span>${e(mine())} ・ ${e(r?.訪客日期||today())}${reserve?'':r?' ・ '+e(r.訪客類別):' ・ 初訪'}</span><small>尚未送出</small></div>
  <div class="pair">${field('客戶稱呼 *','who',v.who??r?.姓名??'','required maxlength="24" placeholder="例如 林小姐" autocomplete="off"')}${field('聯絡電話','tel',v.tel??r?.電話??'','type="tel" maxlength="22" placeholder="可後補" autocomplete="off"')}</div><div class="note warn duplicate" hidden></div>
- ${reserve?'<div class="pair">'+field('預約日期 *','date',v.date||today(),'required type="date" min="'+today()+'"')+field('時段 *','time',v.time||'14:00','required type="time"')+'</div>':''}
+ ${reserve?'<div class="pair date-time-pair">'+field('預約日期 *','date',v.date||today(),'required type="date" min="'+today()+'"')+field('時段 *','time',v.time||'14:00','required type="time"')+'</div>':''}
  <div class="sourceLine">${select('客戶來源','source',opt(sources,source))}${entryChips('source',['FB','POP','591','介紹','路過'].map(k=>[k,k]),source)}</div>
  <div class="tri">${select('需求房型','layout',choose([['','待確認'],...['2房','3房','4房','5房'].map(k=>[k,k])],layout))}${select('賞屋戶別','room',choose([['','未指定'],...Object.keys(roomClasses).map(k=>[k,k])],room))}${field('樓層','floor',u?.floor||v.floor||r?.樓層||'','inputmode="numeric" maxlength="4" placeholder="例 12"')}</div>
  <small class="roomHint"></small>

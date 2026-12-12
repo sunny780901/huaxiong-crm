@@ -292,9 +292,9 @@
 .task-stage-actions{flex-wrap:wrap}
 }
 </style>
-<link rel="stylesheet" href="assets/suite.css?v=20261212-6">
-<script src="assets/suite.js?v=20261212-6"></script>
-<script src="assets/field-portal.js?v=20261212-6"></script>
+<link rel="stylesheet" href="assets/suite.css?v=20261212-7">
+<script src="assets/suite.js?v=20261212-7"></script>
+<script src="assets/field-portal.js?v=20261212-7"></script>
 </head>
 <body id="hx-app" class="min-h-screen flex flex-col">
 
@@ -331,8 +331,13 @@
 <div class="hx-sky" aria-hidden="true"></div>
 <div class="hx-caption">高雄・仁武　／　華雄天地接待中心</div></section>
         <div id="loading-screen" class="flex flex-col items-center justify-center py-20">
-            <i class="fas fa-spinner fa-spin text-4xl text-gold-600 mb-4"></i>
-            <p class="text-gray-600 font-medium">正在連線至華雄天地 CRM...</p>
+            <section id="hx-startup" role="status" aria-live="polite">
+                <span class="hx-ring text-4xl text-gold-600 mb-4" aria-hidden="true"></span>
+            <p class="text-gray-600 font-medium">正在連線至華雄天地 CRM…</p>
+                <div id="hx-slow" hidden><p>連線比平常久。可以繼續等候，或確認網路後重新連線。</p>
+                    <button id="hx-reconnect" type="button">重新連線</button>
+                </div>
+            </section>
         </div>
 </div>
 
@@ -1168,7 +1173,7 @@
 
         </div>
         <!-- 版本號：確認手機是否載入最新前端與後端 -->
-        <p id="crm-version-line" class="text-center text-xs text-gray-400 mt-6 py-2">前端 2026-12-12-glass · 後端 讀取中…</p>
+        <p id="crm-version-line" class="text-center text-xs text-gray-400 mt-6 py-2">前端 2026-12-12-mobile · 後端 讀取中…</p>
     </main>
 
     <div id="crm-action-modal" class="crm-modal hidden" role="dialog" aria-modal="true">
@@ -1316,7 +1321,7 @@
         function applyDefaultUserPermissions(role) { renderUserPermissionControls(roleDefaultPermissions(role)); }
 
         // 前端每次發布更新此日期；後端版本由 GET 健康檢查取得，失敗時顯示 unknown，不猜測。
-        const CRM_FRONTEND_BUILD = '2026-12-12-glass';
+        const CRM_FRONTEND_BUILD = '2026-12-12-mobile';
         async function showCrmVersion() {
             const line = document.getElementById('crm-version-line');
             if (!line) return;
