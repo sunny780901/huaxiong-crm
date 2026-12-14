@@ -877,7 +877,7 @@
                     <div class="report-summary-grid">
                         <div class="report-summary-card"><span>初訪組數</span><strong id="report-first-count">0</strong></div>
                         <div class="report-summary-card"><span>回籠組數</span><strong id="report-return-count">0</strong></div>
-                        <div class="report-summary-card"><span>成交戶數</span><strong id="report-deal-count">0</strong></div>
+                        <div class="report-summary-card"><span>成交戶數</span><strong id="report-deal-count">0</strong><small id="unit-review"></small></div>
                     </div>
                 </div>
 
@@ -885,7 +885,7 @@
                     <div class="report-staff-head">
                         <div>
                             <h3><i class="fas fa-people-group mr-2"></i>各銷售人員業績</h3>
-                            <p class="mt-1">初訪／回籠依訪客日期；成交依成交日期計算</p>
+                            <p class="mt-1">初訪／回籠依訪客日期；成交依成交日期計算，同戶由不同業務均分</p>
                         </div>
                         <span id="report-staff-count" class="text-xs font-bold">0 人</span>
                     </div>
@@ -1617,6 +1617,20 @@
 
         function countMonthlyDeals(customers, now = new Date()) {
             const month = dashboardMonthKey(now);
+            if (globalThis.HXDeals?.keys) {
+                const personal = currentUser?.role === '銷售主任';
+                const team = personal && appData.teamCustomers?.length ? appData.teamCustomers : customers;
+                const units = reportLedger(Array.isArray(team) ? team : []);
+                let count = 0;
+                for (const u of units) {
+                    if (personal && !u.staff.has(currentUser.name)) continue;
+                    const own = personal && appData.unitShares?.[u.key];
+                    if ((own ? own.day : u.day).slice(0,7) !== month) continue;
+                    count += personal ? 1/(own?.people || u.staff.size) : 1;
+                }
+                return Number(count.toFixed(4));
+            }
+            if ((customers || []).some?.(r => r?.成交戶別)) return '—';
             return (Array.isArray(customers) ? customers : []).filter(row =>
                 row && String(row.成交狀態 || '').trim() === '正式成交' &&
                 appointmentDateKey(String(row.成交日期 || '').trim()).slice(0, 7) === month
@@ -3522,15 +3536,27 @@
             return Object.entries(counts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh-TW'));
         }
 
-        function getReportDealDate(row) {
-            if (String(row.成交狀態 || '') !== '正式成交') return '';
-            return String(row.成交日期 || row.最後更新時間 || '').slice(0, 10);
+        function hxUnitLedger(rows, keys, dateOf, staffOf) {
+            const units = new Map();
+            for (const row of rows || []) {
+                if (!row || String(row.成交狀態 || '').trim() !== '正式成交' ||
+                    ['取消','已取消','退戶'].includes(String(row.簽約狀態 || '').trim())) continue;
+                const day = dateOf(row);
+                const staff = staffOf(row);
+                for (const key of keys(row.成交戶別, false)) {
+                    if (!units.has(key)) units.set(key, {key, dates:new Set(), staff:new Set(), rows:[]});
+                    const unit = units.get(key);
+                    if (day) unit.dates.add(day);
+                    if (staff) unit.staff.add(staff);
+                    unit.rows.push(row);
+                }
+            }
+            return Array.from(units.values(), u => Object.assign(u, {day:u.dates.size === 1 ? [...u.dates][0] : ''}));
         }
-
-        function reportDealHomes(rows) {
-            return rows.reduce((total, row) => total + HXDeals.count(row.成交戶別), 0);
+        function reportLedger(rows) {
+            return hxUnitLedger(rows, HXDeals.keys, r => appointmentDateKey(String(r.成交日期 || '').trim()),
+                r => String(r.接待人員 || '').trim());
         }
-
         function renderSalesStaffStats(visitRows, dealRows) {
             const body = document.getElementById('report-staff-body');
             const empty = document.getElementById('report-staff-empty');
@@ -3554,14 +3580,14 @@
                 const staffVisits = visitRows.filter(row => String(row.接待人員 || '').trim() === name);
                 const first = staffVisits.filter(row => String(row.訪客類別 || '') === '初訪').length;
                 const returns = staffVisits.filter(row => ['回籠', '再訪'].includes(String(row.訪客類別 || ''))).length;
-                const deals = reportDealHomes(dealRows.filter(row => String(row.接待人員 || '').trim() === name));
+                const deals = dealRows.reduce((sum,r) => sum + (r.接待人員 === name ? r.share : 0), 0);
                 const returnRate = first ? `${(returns / first * 100).toFixed(1)}%` : '—';
-                const conversionRatio = deals ? `1:${Math.round(first / deals)}` : '—';
+                const conversionRatio = deals ? `1:${Number((first / deals).toFixed(2))}` : '—';
                 return `<tr>
                     <td>${escapeHtml(name)}</td>
                     <td>${first}</td>
                     <td>${returns}</td>
-                    <td>${deals}</td>
+                    <td>${Number(deals.toFixed(4))}</td>
                     <td>${returnRate}</td>
                     <td><span class="report-ratio">${conversionRatio}</span></td>
                 </tr>`;
@@ -3647,15 +3673,17 @@
                 const visitDate = String(row.訪客日期 || '').slice(0, 10);
                 return visitDate >= startKey && visitDate <= endKey;
             });
-            const dealRows = (appData.teamCustomers || []).filter(row => {
-                const dealDate = getReportDealDate(row);
-                return dealDate >= startKey && dealDate <= endKey;
-            });
+            const ledger = reportLedger(appData.teamCustomers);
+            const period = ledger.filter(u => u.day >= startKey && u.day <= endKey);
+            const dealRows = period.flatMap(u => Array.from(u.staff, 接待人員 => ({接待人員, share:1/u.staff.size})));
+            const pending = ledger.filter(u => !u.day || (!u.staff.size && period.includes(u)));
+            const note = document.getElementById('unit-review');
+            if (note) note.textContent = pending.length ? '待核對日期或業務：' + pending.map(u => u.key).join('、') : '';
 
             document.getElementById('report-period-label').innerText = reportPeriodLabel(start, end);
             document.getElementById('report-first-count').innerText = visitRows.filter(row => String(row.訪客類別 || '') === '初訪').length;
             document.getElementById('report-return-count').innerText = visitRows.filter(row => ['回籠', '再訪'].includes(String(row.訪客類別 || ''))).length;
-            document.getElementById('report-deal-count').innerText = reportDealHomes(dealRows);
+            document.getElementById('report-deal-count').innerText = period.length;
             document.getElementById('report-updated-at').innerText = `更新 ${new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' })}`;
 
             renderSalesStaffStats(visitRows, dealRows);
