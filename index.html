@@ -877,7 +877,7 @@
                     <div class="report-summary-grid">
                         <div class="report-summary-card"><span>初訪組數</span><strong id="report-first-count">0</strong></div>
                         <div class="report-summary-card"><span>回籠組數</span><strong id="report-return-count">0</strong></div>
-                        <div class="report-summary-card"><span>成交件數</span><strong id="report-deal-count">0</strong><span id="report-deal-homes"></span></div>
+                        <div class="report-summary-card"><span>成交戶數</span><strong id="report-deal-count">0</strong></div>
                     </div>
                 </div>
 
@@ -891,7 +891,7 @@
                     </div>
                     <div class="report-table-scroll">
                         <table class="report-staff-table">
-                            <thead><tr><th>銷售人員</th><th>初訪組數</th><th>回籠組數</th><th>成交件數</th><th>回籠率</th><th>成交比</th></tr></thead>
+                            <thead><tr><th>銷售人員</th><th>初訪組數</th><th>回籠組數</th><th>成交戶數</th><th>回籠率</th><th>成交比</th></tr></thead>
                             <tbody id="report-staff-body"></tbody>
                         </table>
                     </div>
@@ -3527,6 +3527,10 @@
             return String(row.成交日期 || row.最後更新時間 || '').slice(0, 10);
         }
 
+        function reportDealHomes(rows) {
+            return rows.reduce((total, row) => total + HXDeals.count(row.成交戶別), 0);
+        }
+
         function renderSalesStaffStats(visitRows, dealRows) {
             const body = document.getElementById('report-staff-body');
             const empty = document.getElementById('report-staff-empty');
@@ -3550,7 +3554,7 @@
                 const staffVisits = visitRows.filter(row => String(row.接待人員 || '').trim() === name);
                 const first = staffVisits.filter(row => String(row.訪客類別 || '') === '初訪').length;
                 const returns = staffVisits.filter(row => ['回籠', '再訪'].includes(String(row.訪客類別 || ''))).length;
-                const deals = dealRows.filter(row => String(row.接待人員 || '').trim() === name).length;
+                const deals = reportDealHomes(dealRows.filter(row => String(row.接待人員 || '').trim() === name));
                 const returnRate = first ? `${(returns / first * 100).toFixed(1)}%` : '—';
                 const conversionRatio = deals ? `1:${Math.round(first / deals)}` : '—';
                 return `<tr>
@@ -3651,9 +3655,7 @@
             document.getElementById('report-period-label').innerText = reportPeriodLabel(start, end);
             document.getElementById('report-first-count').innerText = visitRows.filter(row => String(row.訪客類別 || '') === '初訪').length;
             document.getElementById('report-return-count').innerText = visitRows.filter(row => ['回籠', '再訪'].includes(String(row.訪客類別 || ''))).length;
-            document.getElementById('report-deal-count').innerText = dealRows.length;
-            const homes = document.getElementById('report-deal-homes');
-            if (homes && globalThis.HXDeals) homes.innerText = '共 ' + dealRows.reduce((n,r) => n + HXDeals.count(r.成交戶別), 0) + ' 戶';
+            document.getElementById('report-deal-count').innerText = reportDealHomes(dealRows);
             document.getElementById('report-updated-at').innerText = `更新 ${new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' })}`;
 
             renderSalesStaffStats(visitRows, dealRows);
