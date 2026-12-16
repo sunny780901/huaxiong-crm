@@ -192,7 +192,7 @@ function more(){
   '<div class="hx-support">'+button('操作說明','help','','','doc')+button('登出 CRM','logout','','','shield')+'</div>';
 }
 function help(){
- dialog('現場操作說明','<div class="stack">'+(canTeam()?summary('查全組或個人','今日搜尋和客戶頁預設查全組，可切換我的客戶。全組以每筆來訪列出，待辦與個人日報只算自己。'):'' )+summary('排班與休假','今日或更多 → 排班與休假，點日期查看休假名單。確認人員及假別後再儲存。按更新資料可取得最新班表。')+summary('查客戶或房車','輸入稱呼、電話末四碼、戶別、車號或功能。房車只供查詢，請核對資料時間。')+summary('來人登記','先填稱呼即可儲存。從待補資料完成日報欄位。來電或預約要確認到場，才算來人。')+summary('接續紀錄','同號先核對本人再選回籠。舊預約首次串聯請核對歸屬。草稿只保留在本頁，切換帳號請先登出。')+summary('儲存與更正','收到伺服器回覆才顯示已儲存。遇到待核對請保留操作編號，勿重送。日報核對為自己的紀錄，正式日報以原匯出回執為準。')+'</div>')
+ dialog('現場操作說明','<div class="stack">'+(canTeam()?summary('查全組或個人','今日搜尋和客戶頁預設查全組，可切換我的客戶。全組以每筆來訪列出，待辦與個人日報只算自己。'):'' )+summary('排班與休假','今日或更多 → 排班與休假，點日期查看休假名單。確認人員及假別後再儲存。按更新資料可取得最新班表。')+summary('查客戶或房車','輸入稱呼、電話末四碼、戶別、車號或功能。房車只供查詢，請核對資料時間。')+summary('來人登記','先填稱呼即可儲存。從待補資料完成日報欄位。來電或預約要確認到場，才算來人。')+summary('接續紀錄','同號先核對本人再選回籠。舊預約首次串聯請核對歸屬。草稿只保留在本頁，切換帳號請先登出。')+summary('儲存與更正','收到伺服器回覆才顯示已儲存。遇到待核對請保留操作編號，勿重送。個人頁只列本人紀錄，主管可切換團隊統計，正式日報以原匯出回執為準。')+'</div>')
 }
 
 const $=s=>document.querySelector(s);
@@ -223,6 +223,7 @@ function fail(msg){
  if($('#modal').open){$('#error').hidden=false;$('#error').textContent=msg;$('#modal').scrollTop=0}else notice(msg)
 }
 function go(page){
+ if(page!=='check')dailyTeam=false;
  if(page==='clients')teamMode=false;
  closeDialog();filter='all';active=page;search='';if(page==='match')resetLookup();draw();window.scrollTo(0,0)
 }
@@ -232,6 +233,7 @@ function draw(){
  $('#saveHint').textContent='上次同步 '+db.updated.slice(11,16)+' ・ '+mine();
  if(!client(current))current=clientsList()[0]?.personId||'';
  $('#main').innerHTML=({today:home,clients:people,match:lookupPage,check:reportPage,pending:pendingPage,more:more})[active]();
+ if(active==='check'&&dailyTeam)loadDailyTotals();
  if(active==='clients')searchList();if(active==='match')renderLookup();
 }
 const types={follow:['待回訪','phone','記回訪'],visit:['今日預約','cal','帶入接待'],deal:['已購待辦','pen','看進度']};
@@ -467,10 +469,37 @@ function saveCsv(name,arr){
  const blob=new Blob(['\uFEFF'+arr.map(row=>row.map(cell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='現場核對_'+name+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6000)
 }
+let dailyTeam=false;
+const dailyAllowed=()=>!!(port.manager&&rights.reports&&rights.customerList&&rights.appointments);
+function dailyTabs(){
+ if(!dailyAllowed())return '';
+ return '<div class="row wrap" role="group" aria-label="日報範圍">'+
+ ['個人','團隊'].map((label,i)=>'<button type="button" data-do="dailyScope" data-id="'+i+'" aria-pressed="'+(dailyTeam===!!i)+'" class="btn '+(dailyTeam===!!i?'primary':'')+'">'+label+'</button>').join('')+'</div>';
+}
+function teamDailyPage(){
+ return head('團隊日報核對','全案當日統計，預約與實際來訪分開計算。')+dailyTabs()+
+ '<section class="panel pad stack"><div class="row wrap"><h2>團隊接待紀錄</h2><input type="date" class="dateInput" aria-label="核對日期" id="reportDate" value="'+e(rv)+'" max="'+today()+'"></div><div id="dailyTotals" class="stack" aria-live="polite">讀取團隊資料中…</div></section>';
+}
+async function loadDailyTotals(){
+ const box=$('#dailyTotals'),date=rv;
+ if(!box||!dailyTeam||!dailyAllowed())return;
+ try{
+  const res=await port.send('fieldSummary',{date});
+  if(!box.isConnected||rv!==date||!dailyTeam||!dailyAllowed())return;
+  const v=res.values;
+  if(res.date!==date||!Array.isArray(res.staff)||!['calls','first','returning','other','scheduled','arrived','missingCalls','missingVisits'].every(k=>Number.isInteger(v[k])&&v[k]>=0))throw Error();
+  box.innerHTML=counters([['來電',v.calls],['初訪',v.first],['回籠',v.returning],['待核對',v.missingCalls+v.missingVisits]])+
+   '<p class="hint">當日預約 '+v.scheduled+' 組，其中已到場 '+v.arrived+' 組。其他來訪 '+v.other+' 組。</p>'+
+   '<h3>各業務接待組數</h3>'+(res.staff.length?table(['業務','初訪','回籠','其他'],res.staff.map(r=>[r.staff,r.first,r.returning,r.other])):'<p>當日尚無來訪紀錄。</p>')+
+   '<small>待核對含來電 '+v.missingCalls+' 筆、來訪 '+v.missingVisits+' 筆。個人明細與下載請切回「個人」。</small>';
+ }catch{if(box.isConnected)box.innerHTML='<p>團隊資料未載入，請重新核對。</p>'+button('重新讀取','dailyScope','1')}
+}
+
 function reportPage(){
+ if(dailyTeam&&dailyAllowed())return teamDailyPage();
  const {calls,visits,gaps}=reportData(),todo=calls.filter(pending).length+gaps.length;
  const first=visits.filter(r=>r.訪客類別==='初訪').length,back=visits.filter(r=>r.訪客類別==='回籠').length;
- return head('日報核對','來電、預約與實際到場分開計算。',button('來客登記','new','','','pen')+callButton())+`
+ return head('個人日報核對','只列自己的來電與實際到場紀錄。',button('來客登記','new','','','pen')+callButton())+dailyTabs()+`
  <div class="cols"><div class="stack"><section class="panel pad stack">
  <div class="row wrap"><h2>接待紀錄</h2><input type="date" aria-label="核對日期" id="reportDate" class="dateInput" value="${rv}" max="${today()}"></div>
  ${counters([['來電',calls.length],['初訪',first],['回籠',back],['待核對',todo]])}
@@ -880,6 +909,7 @@ async function doAction(b){
  if(k==='page'&&id==='sales')return openOriginal('tasks');
  const p=client(id);
  switch(k){
+ case 'dailyScope':if(active==='check'&&dailyAllowed()){dailyTeam=id==='1';draw()}return;
  case 'page':if(id==='clients'&&canTeam())scopePage('mine');else go(id);break;
   case 'scope':return scopePage(id);
   case 'allTeam':return scopePage('team',$('#universal')?.value||'');

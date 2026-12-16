@@ -295,7 +295,7 @@
 <link rel="stylesheet" href="assets/suite.css?v=20261212-8">
 <script src="assets/deals.js?v=20261212-8"></script>
     <script src="assets/suite.js?v=20261212-7"></script>
-<script src="assets/field-portal.js?v=20261212-8"></script>
+<script src="assets/field-portal.js?v=20261216-1"></script>
 </head>
 <body id="hx-app" class="min-h-screen flex flex-col">
 
@@ -2244,7 +2244,7 @@
             const now = new Date();
             const monthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
             const monthRows = customers.filter(row => String(row.訪客日期 || '').startsWith(monthKey));
-            const monthDeals = customers.filter(row => String(row.成交狀態 || '') === '正式成交' && getReportDealDate(row).startsWith(monthKey));
+            const monthDeals = reportLedger(customers).filter(unit => unit.day.startsWith(monthKey));
             document.getElementById('ops-total-customers').innerText = customers.length;
             document.getElementById('ops-month-visits').innerText = monthRows.length;
             document.getElementById('ops-first-visits').innerText = monthRows.filter(row => row.訪客類別 === '初訪').length;
