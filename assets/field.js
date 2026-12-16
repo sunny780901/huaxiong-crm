@@ -182,17 +182,16 @@ function openOriginal(key,id){if(!canOpen(key))return fail('此功能未開放�
 function stockStamp(){return STOCK.warning||(STOCK.stamp?'控台資料 '+STOCK.stamp.slice(5,16).replace('T',' ')+' ・ 成交狀態依本次同步核對':'房車資料待確認。')}
 function bucket(r){return !r.area?'坪數待核對':r.area<30?'未滿 30 坪':r.area<45?'30 至未滿 45 坪':'45 坪以上'}
 function more(){
- const links=[
-  ['schedule','排班與休假','cal'],['appointments','預約行事曆','time'],['customer-form','完整來客登記','pen'],['customer-list','客戶名單與追蹤','users'],
-  ['tasks','已購・拆款與交屋','clipboard'],['maintenance','售後維修','doc'],['price-menu','現場價目表','room'],
-  ['team-overview','全組來訪與接待','users'],['reports','銷售報表','clipboard'],['users','帳號與權限','shield']];
- return head('全部功能',e(mine())+' ・ '+e(db.updated.slice(11,16))+' 更新')+
-  '<section class="panel pad"><div class="hx-tools">'+links.filter(([k])=>canOpen(k)).map(([k,t,i])=>button(t,'old',k,'',i)).join('')+
-  button('待補資料 '+unfinished().length,'page','pending','','check')+button(port.manager?'主管首頁':'工作總覽','classic','','','home')+'</div></section>'+
-  '<div class="hx-support">'+button('操作說明','help','','','doc')+button('登出 CRM','logout','','','shield')+'</div>';
+ const links=[['schedule','排班與休假','cal'],['tasks','已購與交屋','clipboard'],['maintenance','售後維修','doc'],['users','帳號與權限','shield']];
+ return head('更多功能',e(mine())+' ・ '+(port.manager?'主管':'業務'))+
+ '<section class="panel pad stack">'+links.filter(([k])=>canOpen(k)).map(([k,t,i])=>button(t,'old',k,'',i)).join('')+'</section>'+
+ '<details class="panel pad secondaryDesk"><summary>進階功能</summary><div class="stack">'+
+ button('完整來客登記','old','customer-form','','pen')+button('客戶名單與追蹤','old','customer-list','','users')+
+ button(port.manager?'主管首頁':'工作總覽','classic','','','home')+'</div></details>'+
+ '<div class="hx-support">'+button('操作說明','help','','','doc')+button('登出 CRM','logout','','','shield')+'</div>';
 }
 function help(){
- dialog('現場操作說明','<div class="stack">'+(canTeam()?summary('查全組或個人','今日搜尋和客戶頁預設查全組，可切換我的客戶。全組以每筆來訪列出，待辦與個人日報只算自己。'):'' )+summary('排班與休假','今日或更多 → 排班與休假，點日期查看休假名單。確認人員及假別後再儲存。按更新資料可取得最新班表。')+summary('查客戶或房車','輸入稱呼、電話末四碼、戶別、車號或功能。房車只供查詢，請核對資料時間。')+summary('來人登記','先填稱呼即可儲存。從待補資料完成日報欄位。來電或預約要確認到場，才算來人。')+summary('接續紀錄','同號先核對本人再選回籠。舊預約首次串聯請核對歸屬。草稿只保留在本頁，切換帳號請先登出。')+summary('儲存與更正','收到伺服器回覆才顯示已儲存。遇到待核對請保留操作編號，勿重送。個人頁只列本人紀錄，主管可切換團隊統計，正式日報以原匯出回執為準。')+'</div>')
+ dialog('現場操作說明','<div class="stack">'+summary('接待登記單','點來客或來電直接開表。先存稱呼，再從今日的待補資料補齊。預約客到場請從今日清單帶入。')+(canTeam()?summary('查全組或個人','今日搜尋和客戶頁預設查全組，可切換我的客戶。全組以每筆來訪列出，待辦與個人日報只算自己。'):'' )+summary('排班與休假','更多 → 排班與休假，點日期查看休假名單。確認人員及假別後再儲存。按更新資料可取得最新班表。')+summary('查客戶或房車','輸入稱呼、電話末四碼、戶別、車號或功能。房車只供查詢，請核對資料時間。')+summary('來人登記','新客先填稱呼即可儲存。回籠請沿用原客戶卡。從待補資料完成日報欄位。來電或預約要確認到場，才算來人。')+summary('接續紀錄','同號先核對本人再選回籠。舊預約首次串聯請核對歸屬。草稿只保留在本頁，切換帳號請先登出。')+summary('儲存與更正','收到伺服器回覆才顯示已儲存。遇到待核對請保留操作編號，勿重送。個人頁只列本人紀錄，主管可切換團隊統計，正式日報以原匯出回執為準。')+'</div>')
 }
 
 const $=s=>document.querySelector(s);
@@ -207,12 +206,12 @@ const select=(title,name,opts)=>'<div><label for="'+name+'">'+title+'</label><se
 const empty=s=>'<div class="blank">'+s+'</div>';
 const head=(title,sub,buttons='')=>'<div class="spread head wrap"><div><h1>'+title+'</h1><p>'+sub+'</p></div><div class="row wrap">'+buttons+'</div></div>';
 const summary=(title,v,cls='')=>'<div class="note '+cls+'"><b>'+e(title)+'</b>'+e(v)+'</div>';
-const callButton=()=>button('來電快記','call','','primary','call');
+const callButton=()=>button('來電登記','call','','primary','call');
 const original=(txt,k,type='')=>button(txt,'old',k,type);
 const nav=[['today','今日','home'],['clients','客戶','users'],['match','房車','room'],['check','日報','clipboard'],['more','更多','check']];
 let active='today',filter='all',current='',search='',toastTimer,rv=today(),attemptId='';
 function dialog(title,body,wide=false){
- const w=$('#modal');
+ const w=$('#modal');w.classList.toggle('paper',/data-save="(intake|call|reserve|fill)"/.test(body));
  w.classList.toggle('wide',wide);
  w.querySelector('.dlg').innerHTML='<div class="titlebar"><h2 id="dialogTitle">'+e(title)+'</h2><button class="box" data-do="close" aria-label="關閉">'+ico('cross')+'</button></div><div id="error" role="alert" hidden></div>'+body;
  if(!w.open)w.showModal();w.scrollTop=0;
@@ -220,7 +219,7 @@ function dialog(title,body,wide=false){
 function closeDialog(){const d=$('#modal');d.close();d.querySelector('.dlg').replaceChildren()}
 function notice(msg){const t=$('#toast');t.textContent=msg;t.className='on';clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.className='',3300)}
 function fail(msg){
- if($('#modal').open){$('#error').hidden=false;$('#error').textContent=msg;$('#modal').scrollTop=0}else notice(msg)
+ if($('#modal').open){const more=$('#modal .paperExtras');if(more)more.open=true;$('#error').hidden=false;$('#error').textContent=msg;$('#modal').scrollTop=0}else notice(msg)
 }
 function go(page){
  if(page!=='check')dailyTeam=false;
@@ -265,12 +264,17 @@ function home(){
  const title=next?'待到場 '+next.time+'　'+next.name:'尚無其他當日預約';
  const tm=new Date(today()+'T12:00:00Z'),date=(tm.getUTCMonth()+1)+' 月 '+tm.getUTCDate()+' 日　星期'+'日一二三四五六'[tm.getUTCDay()];
  const count=unfinished().length;
- return `<section class="panel hero front"><img class="art" alt="" src="${sky}"><div class="portal">
- <div class="row date">${ico('cal','sm')}${date}　·　${e(mine())}</div>
- <div class="welcome"><h1>今日待辦 <em>${all.length}</em></h1><p>${e(title)}</p></div>
- <div class="search universal">${ico('search')}<input id="universal" type="search" autocomplete="off" placeholder="${canTeam()?'全組姓名、電話末四碼、戶別或車位':'姓名、電話末四碼、戶別、車位或功能'}" aria-label="搜尋客戶、房車與功能" maxlength="60"></div></div></section>
- <section class="panel shortcuts hx-quick">${button('來客登記','new','','primary','pen')}${button('來電快記','call','','','call')}${button('預約賞屋','reserve','','','cal')}${button('查房車','page','match','','room')}${button('排班與休假','old','schedule','','time')}${button('已購與交屋','old','tasks','','clipboard')}</section>
-  ${port.manager?'<div class="hx-manager">'+(canTeam()?button('全組客戶','scope','team','','users'):'')+button('主管首頁','classic','','','home')+button('主管報表','old','reports','','clipboard')+'</div>':''}
+ return `<section class="paperdesk">
+ <div class="deskcap"><div><div class="deskdate">${date}　·　${e(mine())}</div><h1>接待登記單</h1></div>
+ <img src="${sky}" alt=""></div>
+ <div class="paperbody">
+ <div class="mainActions">
+ <button data-do="new">${ico('pen')}<span>來客登記</span></button>
+ <button data-do="call">${ico('call')}<span>來電登記</span></button>
+ </div>
+ <div class="apptBar">${button('預約賞屋','reserve','','plain','cal')}${button('預約清單','old','appointments','plain','time')}</div>
+ </div></section>
+ <div class="search universal paperFind">${ico('search')}<input id="universal" type="search" autocomplete="off" placeholder="${canTeam()?'找全組客戶、戶別或車位':'找客戶、電話末四碼、戶別或車位'}" aria-label="搜尋客戶、房車與功能" maxlength="60"></div>
  <section id="found" class="panel pad stack" aria-live="polite" hidden></section>
  <div id="daily"><div class="metrics">${metrics}<button class="stat" data-do="page" data-id="pending"><span class="iconbox waiting">${ico('doc','lg')}</span><span class="caption">待補資料</span><b class="statN">${count}</b></button></div>
  <div class="cols"><section class="panel list"><div class="titlebar"><h2>${filter==='all'?'今日清單':types[filter][0]}</h2>${filter==='all'?'<span class="small muted row mini">'+ico('time','sm')+(late?late+' 件逾期':'依時間排序')+'</span>':button('看全部','filter','all','plain tight')}</div>${shown.map((r,i)=>{
@@ -310,7 +314,7 @@ function teamDetail(id){
  const fields=[['接待人員',p.接待人員||'未指定'],['來訪日期',p.訪客日期],['電話',p.電話],['來訪類別',p.訪客類別],['成交狀態',p.成交狀態],['成交戶別',p.成交戶別],['車位',p.車位編號],['賞屋戶別',full(p)||p.賞屋戶別],['需求房型',p.需求房型],['購屋預算',p.購屋預算],['居住區域',p.居住行政區],['年齡',p.年齡區間],['職業',p.職業],['媒體來源',p.來源管道],['購屋動機',p.購屋動機],['客戶磨點',p.客戶磨點],['接待補充',p.接待補充],['下次追蹤',p.下次追蹤日||p.再訪計畫]];
  const body=fields.filter(([,v])=>String(v??'').trim()).map(([label,v])=>'<div><dt>'+e(label)+'</dt><dd>'+e(v)+'</dd></div>').join('');
  const owned=records().find(r=>!r.prospect&&String(r.id)===id);
- dialog('全組來訪 ・ '+(p.姓名||'未填稱呼'),'<div class="stack"><dl class="hx-facts">'+body+'</dl>'+(owned?button('開啟我的客戶卡','person',owned.personId,'primary','users'):'')+'<p class="hint">全組查詢只供查看。需要管理其他人的接待紀錄，請由主管首頁進入團隊客戶總覽。</p></div>');
+ dialog('全組來訪 ・ '+(p.姓名||'未填稱呼'),'<div class="stack"><dl class="hx-facts">'+body+'</dl>'+(owned?button('開啟我的客戶卡','person',owned.personId,'primary','users'):'')+'<p class="hint">全組查詢只供查看。需要管理其他人的接待紀錄，請由全組客戶上方的「團隊總覽」進入。</p></div>');
 }
 function clientTabs(){
  return canTeam()?'<div class="hx-scope" role="group" aria-label="客戶查詢範圍">'+chip('全組客戶','scope','team',teamMode)+chip('我的客戶','scope','mine',!teamMode)+'</div>':'';
@@ -320,7 +324,7 @@ function teamDirectory(){
  const names=[...new Set(rows.map(r=>String(r.接待人員||'未指定')))].sort((a,b)=>a.localeCompare(b,'zh-Hant-TW'));
  if(!names.includes(teamStaff))teamStaff='';
  const opts=choose([['','全部接待人員'],...names.map(s=>[s,s])],teamStaff);
- return head('全組客戶','按來訪紀錄列出，初訪和回籠分開顯示。',button(teamBusy?'更新中…':'更新全組','updateTeam','','tight','reset',teamBusy)+button('來客登記','new','','primary','pen'))+
+ return head('全組客戶','按來訪紀錄列出，初訪和回籠分開顯示。',button('團隊總覽','old','team-overview','','clipboard')+button(teamBusy?'更新中…':'更新全組','updateTeam','','tight','reset',teamBusy)+button('來客登記','new','','primary','pen'))+
  clientTabs()+'<section class="panel list hx-group"><div class="hx-query"><div class="search">'+ico('search')+'<input type="search" autocomplete="off" id="search" aria-label="搜尋全組客戶" maxlength="60" placeholder="姓名、電話末四碼、接待人員或戶別"></div><select id="teamStaff" aria-label="篩選接待人員">'+opts+'</select></div><div class="spread wrap hx-tally"><b id="hx-team-total" aria-live="polite"></b><span class="hint">'+e(teamSync||'資料來自團隊客戶總覽')+'</span></div><div id="results"></div></section>';
 }
 function listTeam(){
@@ -353,7 +357,7 @@ async function syncGroup(){
 function people(){
  if(teamMode&&canTeam())return teamDirectory();
  const filters=[['all','全部'],['follow','待回訪'],['visit','有預約'],['deal','已購'],['fill','待補資料']];
- return head('我的客戶',e(mine())+' ・ 我的接待紀錄',button('來客登記','new','','primary','pen'))+clientTabs()+'<div class="cols"><div class="panel list"><div class="search">'+ico('search')+'<input type="search" placeholder="姓名、電話、戶別、需求或來源" maxlength="48" id="search" autocomplete="off" aria-label="搜尋客戶"></div><div class="chips clientFilters">'+filters.map(([id,l])=>chip(l,'clientFilter',id,filter===id)).join('')+'</div><div id="results"></div></div><aside class="pc" id="profile"></aside></div>'
+ return head('我的客戶',e(mine())+' ・ 我的接待紀錄',button('預約行事曆','old','appointments','','cal'))+clientTabs()+'<div class="cols"><div class="panel list"><div class="search">'+ico('search')+'<input type="search" placeholder="姓名、電話、戶別、需求或來源" maxlength="48" id="search" autocomplete="off" aria-label="搜尋客戶"></div><div class="chips clientFilters">'+filters.map(([id,l])=>chip(l,'clientFilter',id,filter===id)).join('')+'</div><div id="results"></div></div><aside class="pc" id="profile"></aside></div>'
 }
 function searchList(){
  const input=$('#search');if(!input)return;if(input.value!==search)input.value=search;
@@ -415,7 +419,7 @@ function callForm(id,person=''){
  const prev=db.calls.find(v=>v.id===id&&visible(v)),source=prev?.source||'待確認',owner=prev?.personId||person;
  attemptId=prev?.id||uid();
  const customer=client(owner);
- dialog(prev?'補正這一筆來電':'來電快記',form('call',prev?.id||'',
+ dialog(prev?'補正這一筆來電':'來電登記',form('call',prev?.id||'',
  '<div class="pair date-time-pair">'+field('日期','date',prev?.date||today(),'required type="date" max="'+today()+'"')+field('時間','time',prev?.time||now().slice(11,16),'type="time" required')+'</div>'+
  '<div class="pair">'+select('來源','source',opt(sources,source))+select('地區','area',opt(areas,prev?.area||'待確認'))+'</div>'+
  entryChips('source',['FB','POP','591','介紹','路過'].map(k=>[k,k]),source)+
@@ -425,6 +429,13 @@ function callForm(id,person=''){
  select('關聯客戶（可略過）','person',choose([['','不指定'],...clientsList().map(p=>[p.personId,p.姓名+' ・ '+p.電話])],owner)))+
  textArea('備註','memo',prev?.memo||'','maxlength="160"')+'<small>來電不列入來人。需要預約時，從日報按「帶入預約」。</small>',prev?'更新這一筆':'記錄來電'));
  const f=$('#modal form');
+ if(!prev&&!person){
+  const select=f.elements.person.closest('div'),memo=f.elements.memo.closest('div');
+  if(select!==f && memo!==f && select.parentElement===f && memo.parentElement===f){
+   const more=document.createElement('details');more.className='paperExtras';more.innerHTML='<summary>關聯客戶與備註</summary>';
+   select.before(more);more.append(select,memo);
+  }
+ }
  function syncSelect(){
   f.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.id===f.elements.source.value)))
  }
@@ -435,7 +446,7 @@ function callForm(id,person=''){
    const hits=clientsList().filter(c=>tel(contact.value).length>=8&&tel(c.電話)===tel(contact.value));
    if(link.value&&tel(client(link.value)?.電話)!==tel(contact.value))link.value='';
    hint.textContent=hits.length?'同號碼有 '+hits.map(p=>p.姓名).join('、')+'，請從下方選擇是否關聯。':'';
-   hint.hidden=!hits.length;
+   hint.hidden=!hits.length;if(hits.length&&link.closest('details'))link.closest('details').open=true;
   };
   link.onchange=()=>{const p=client(link.value);if(p){f.elements.caller.value=p.姓名;contact.value=p.電話;hint.hidden=true}};
  }
@@ -477,7 +488,7 @@ function dailyTabs(){
  ['個人','團隊'].map((label,i)=>'<button type="button" data-do="dailyScope" data-id="'+i+'" aria-pressed="'+(dailyTeam===!!i)+'" class="btn '+(dailyTeam===!!i?'primary':'')+'">'+label+'</button>').join('')+'</div>';
 }
 function teamDailyPage(){
- return head('團隊日報核對','全案當日統計，預約與實際來訪分開計算。')+dailyTabs()+
+ return head('團隊日報核對','全案當日統計，預約與實際來訪分開計算。',button('週月報表','old','reports','','clipboard'))+dailyTabs()+
  '<section class="panel pad stack"><div class="row wrap"><h2>團隊接待紀錄</h2><input type="date" class="dateInput" aria-label="核對日期" id="reportDate" value="'+e(rv)+'" max="'+today()+'"></div><div id="dailyTotals" class="stack" aria-live="polite">讀取團隊資料中…</div></section>';
 }
 async function loadDailyTotals(){
@@ -499,7 +510,7 @@ function reportPage(){
  if(dailyTeam&&dailyAllowed())return teamDailyPage();
  const {calls,visits,gaps}=reportData(),todo=calls.filter(pending).length+gaps.length;
  const first=visits.filter(r=>r.訪客類別==='初訪').length,back=visits.filter(r=>r.訪客類別==='回籠').length;
- return head('個人日報核對','只列自己的來電與實際到場紀錄。',button('來客登記','new','','','pen')+callButton())+dailyTabs()+`
+ return head('個人日報核對','只列自己的來電與實際到場紀錄。',button('來客登記','new','','','pen')+callButton()+(!dailyAllowed()?button('週月報表','old','reports','','clipboard'):''))+dailyTabs()+`
  <div class="cols"><div class="stack"><section class="panel pad stack">
  <div class="row wrap"><h2>接待紀錄</h2><input type="date" aria-label="核對日期" id="reportDate" class="dateInput" value="${rv}" max="${today()}"></div>
  ${counters([['來電',calls.length],['初訪',first],['回籠',back],['待核對',todo]])}
@@ -580,7 +591,7 @@ function findClients(q){
 }
 const toolsList=[
  ...(canTeam()?[['全組客戶','scope','team','團隊客戶 主管 名單','users']]:[]),
- ['來客登記','new','','新增來人 初訪 接待 登記客戶','pen'],['來電快記','call','','電話 進線','call'],['預約賞屋','reserve','','預約帶看 看屋','cal'],['預約清單','old','appointments','行事曆 改期','cal'],
+ ['來客登記','new','','新增來人 初訪 接待 登記客戶','pen'],['來電登記','call','','電話 進線','call'],['預約賞屋','reserve','','預約帶看 看屋','cal'],['預約清單','old','appointments','行事曆 改期','cal'],
  ['查戶別與格局','lookup','','樓層 房型 坪數 平面圖 銷控 房屋 可售','room'],['查車位','lookup','parking','停車 車格 地下室','car'],['待補資料','page','pending','缺漏 補件','pen'],
  ['我的客戶','page','clients','回訪 回籠 再訪 客戶名單 客戶卡','users'],['日報核對','page','check','報表 統計 匯出 Excel CSV','clipboard'],['排班管理','old','schedule','休假 排休 班表','cal'],['維修通報','old','maintenance','修繕 報修','doc'],['已購與交屋','page','sales','簽約 對保 驗屋 拆款 已購 收款 交屋','clipboard']
 ];
@@ -629,7 +640,7 @@ function gotoLookup(raw){
 }
 function lookupPage(){
  const car=lookup.mode==='parking';
- return head('房車查詢',e(stockStamp()),button(car?'開車位圖':'開 3D 棟別圖','model',lookup.mode,'primary','map'))+`<section class="panel pad stack">
+ return head('房車查詢',e(stockStamp()),button('價目表','old','price-menu','','doc')+button(car?'開車位圖':'開 3D 棟別圖','model',lookup.mode,'primary','map'))+`<section class="panel pad stack">
  <div class="chips">${chip('戶別','lookupTab','housing',!car)}${chip('車位','lookupTab','parking',car)}</div>
  <div class="lookupFields"><div class="search">${ico('search')}<input type="search" id="lookupInput" value="${e(lookup.query)}" placeholder="${car?'查車號、車位規格，例如 B1-229':'查戶別、樓層或坪數，例如 B7-12F'}" aria-label="搜尋房車" autocomplete="off"></div>
  <select aria-label="棟別或地下樓層" id="lookupWing">${choose(car?[['','所有樓層'],['B1F','B1F'],['B2F','B2F'],['B3F','B3F']]:[['','全部棟別'],['A','A 棟'],['B','B 棟']],lookup.wing)}</select>
@@ -746,6 +757,15 @@ function intake(kind='intake',id='',unit=''){
  dialog(isFill?'補正來訪資料':reserve?'預約賞屋':'來客登記',form(kind,id,main,isFill?'儲存這筆來訪':reserve?'建立預約':'儲存來客').replace('class="stack"','class="stack intake" autocomplete="off"'),true);
  const f=$('form.intake');showDuplicates(f);
  if(!isFill)f.querySelector('[data-do="discard"]').hidden=!prev;
+ if(!reserve&&!isFill){
+  const start=f.querySelector('.tri'),end=f.querySelector('.draftMsg').parentElement;
+  const extra=document.createElement('details');
+  extra.className='paperExtras'; extra.innerHTML='<summary>房型、戶別與追蹤資料</summary><div class="stack"></div>';
+  start.before(extra);while(extra.nextElementSibling!==end)extra.lastElementChild.append(extra.nextElementSibling);
+  extra.open=!!(unit||prev);
+  f.addEventListener('invalid',ev=>{for(let x=ev.target.parentElement;x&&x!==f;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true},true);
+  if(!prev)f.elements.who.focus({preventScroll:true});
+ }
  if(u){syncRoom(f);persistIntake(f)}
 }
 async function saveIntake(f,v){
@@ -853,7 +873,7 @@ async function submitTrial(form,v){
     if(row.apptId&&prospect){prospect.來源管道=entry.source;prospect.居住行政區=visitAreas[areas.indexOf(entry.area)]}
    }
    else if(!d.calls.some(x=>x.id===attemptId))d.calls.unshift({...entry,id:attemptId,建立者姓名:mine(),建立時間:now()})
-  },id?'補正來電':'來電快記');
+  },id?'補正來電':'來電登記');
   rv=v.date;return finish(pending(entry)?'已記下，尚有待確認欄位。':'來電已儲存。','check')
  }
  if(k==='book'){

@@ -155,7 +155,7 @@ window.hxPortal=(()=>{
     clearEntry();show();
    }catch(err){entryFailure(id,err)}
   };
-  frame.onerror=()=>entryFailure(id);frame.src='assets/field.html?v=20261216-1';document.body.append(frame);
+  frame.onerror=()=>entryFailure(id);frame.src='assets/field.html?v=20261216-2';document.body.append(frame);
  }
  let reportSequence=0,reportKey='';
  function maySeeTotals(){

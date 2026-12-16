@@ -141,3 +141,57 @@ table{width:100%;border-collapse:collapse;font-size:14px;text-align:left;white-s
 #modal .intake .btn[type=submit]{bottom:env(safe-area-inset-bottom);box-shadow:0 0 0 7px #eef8ff,0 -7px 14px #346c9415}
 #modal :is(input,textarea,select){scroll-margin-block:8px}
 
+
+:root{--ink:#102f4d;--muted:#496279;--blue:#125caa;--dark:#123e66;--glass:#fff;--edge:1px solid #dce6f0;--shade:0 3px 11px #133c6006}
+body{background:#f3f7fb!important;color:var(--ink);padding-top:env(safe-area-inset-top,0px);font-family:"Microsoft JhengHei UI","PingFang TC",sans-serif}
+body:before,body:after{display:none}
+#work .topbar{background:none;border:0;box-shadow:none;padding:4px 0 6px;margin:0 0 10px;backdrop-filter:none}
+#work .mark{background:linear-gradient(140deg,#2069a2,#0a2e53);border-radius:12px;color:white;box-shadow:none}
+#work .word{letter-spacing:.05em}#work .word small{font-size:11px;letter-spacing:.15em}
+#work .panel,#work .metrics,#work .nav,dialog{background:white;box-shadow:none;border:1px solid #dce6f0;border-radius:18px;backdrop-filter:none}
+#work .nav button[aria-current]{background:#e3efff;color:#0b529d;box-shadow:none}
+#work .btn,.btn{border-radius:12px;box-shadow:none;font-weight:700}
+#work .btn.primary,#modal .btn.primary{background:linear-gradient(115deg,#0753a8,#1469c4);color:#fff;border:none;box-shadow:none}
+.paperdesk{margin:0 0 13px;position:relative;border-radius:21px;box-shadow:0 5px 16px #0529520c;background:white;border:1px solid #d9e4ef;isolation:isolate}
+.deskcap{position:relative;border-radius:20px 20px 0 0;padding:16px 20px;background:linear-gradient(114deg,#082a4c,#0e4b82 68%,#146a91);overflow:hidden;color:#fff}
+.deskcap h1{color:white;font-size:25px;letter-spacing:.04em;line-height:1.25;margin:6px 0 0}.deskdate{font-size:13px;color:#e1efff;position:relative;z-index:1}.deskcap img{position:absolute;width:38%;right:0;top:0;height:100%;object-fit:cover;object-position:50% 42%;opacity:.82}
+.deskcap h1:after{content:'';display:inline-block;width:24px;height:3px;background:#f5ce87;vertical-align:middle;margin-left:12px}
+.paperbody{padding:14px 14px 0}.mainActions{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mainActions button{display:flex;align-items:center;justify-content:center;gap:12px;border-radius:15px;min-height:87px;background:linear-gradient(120deg,#0d56ab,#1470ca);font-size:20px;letter-spacing:.04em;font-weight:750;color:white;padding:10px}
+.mainActions button+button{background:linear-gradient(123deg,#07575e,#087a7b)}
+.mainActions svg{width:29px;height:29px;flex:none}.mainActions button:hover{filter:brightness(1.07)}
+.apptBar{display:flex;align-items:center;justify-content:space-evenly;position:relative;margin:12px 0 0;border-top:1px dashed #bdcedc;padding:4px 0}
+#work .apptBar .btn{flex:1;font-size:15px;min-height:44px;background:none;color:#204b72;border:0;gap:7px;padding:2px}
+#work .apptBar .btn+.btn{position:relative}
+.apptBar .btn+.btn:before{content:'';position:absolute;left:0;width:1px;height:19px;background:#dae4ed}
+#work .paperFind{margin:0 0 14px;max-width:none;width:100%;background:#fff;border:1px solid #d7e2ec;box-shadow:none;border-radius:14px;min-height:47px}
+#work .paperFind input{font-size:16px;color:#102f4d}
+#work #daily .metrics{margin:0 0 14px;padding:4px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0}
+#work .metrics .stat{display:flex;align-items:center;justify-content:center;gap:9px;min-height:64px;padding:6px 1px;flex-direction:row}
+#work .metrics .stat .iconbox{display:none}#work .metrics .caption{color:#405970;font-size:14px;font-weight:500;line-height:1.6}
+#work .metrics .statN{font:700 21px/1.15 system-ui;color:#0d4885}
+#work .metrics .stat[aria-pressed=true]{background:#e5f1ff}#work .titlebar h2{font-size:18px}#work .item.active{background:#f5f9fe}
+#work .item{min-height:75px}#work .item .name{font-size:16px}
+#modal.paper{background:#fff;width:min(670px,95vw);max-height:94dvh;box-shadow:0 24px 90px #0e294753}
+#modal.paper .dlg{padding:0 18px 18px}#modal.paper .titlebar{background:#103b65;margin:0 -18px 16px;padding:12px 18px;border:0;top:0;z-index:3}
+#modal.paper .titlebar h2{color:#fff;font-size:21px}
+#modal.paper .entryTop{background:none;padding:0;font-size:13px}#modal.paper .stack{gap:13px}
+#modal.paper input,#modal.paper select,#modal.paper textarea{background:#f8fbfe;border:1px solid #c5d6e6;box-shadow:none;border-radius:10px;font-size:16px;min-height:45px}
+#modal.paper label{font-size:14px;color:#294765;font-weight:700}
+#modal.paper summary{min-height:46px;padding:11px 4px;color:#0e568f;cursor:pointer;font-weight:700}
+#modal.paper .paperExtras{border-block:1px solid #dee8ef;border-radius:0;background:none;padding:0}
+#modal.paper .paperExtras[open]{padding-bottom:12px}
+#modal.paper .btn[type=submit]{position:sticky;bottom:0;min-height:50px;font-size:17px;box-shadow:0 5px 0 6px white,0 -5px 8px #173d6410;z-index:2}
+#modal.paper form[data-save=call] .btn[type=submit]{background:#07666d}
+#modal.paper .box{background:#f1f6fc;color:#113953}
+:focus-visible{outline:3px solid #ce8100;outline-offset:2px}
+@media(max-width:895px){#work{padding-top:9px}#work .nav{border-radius:17px 17px 0 0;padding-bottom:calc(5px + env(safe-area-inset-bottom))}.mainActions button{flex-direction:column;gap:7px;min-height:95px;font-size:18px}#work .metrics .stat{flex-direction:column;gap:2px}#work .metrics .caption{font-size:13px}#work .metrics .statN{font-size:20px}.deskcap img{width:36%;height:110%}}
+@media(max-width:380px){.paperbody{padding:11px 10px 0}.mainActions{gap:9px}.mainActions button{font-size:17px}.deskcap{padding:14px}.deskdate{font-size:12px}#work .metrics .caption{font-size:12px}#work .apptBar .btn{font-size:14px}}
+@media(prefers-reduced-motion:no-preference){.mainActions button{transition:transform .16s ease,filter .16s ease}.mainActions button:active{transform:scale(.97)}#modal.paper[open]{animation:paperIn .18s ease-out}@keyframes paperIn{from{opacity:0;transform:translateY(12px)}}}
+
+#work .secondaryDesk{margin-top:14px}
+#work .secondaryDesk summary{cursor:pointer;font-weight:700;line-height:44px}
+#work .apptBar:empty{display:none}
+#modal.paper .btn[type=submit]{bottom:env(safe-area-inset-bottom,0px)}
+#modal.paper .dlg{padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+.deskdate{max-width:70%;overflow-wrap:anywhere}
