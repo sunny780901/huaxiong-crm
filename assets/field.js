@@ -51,7 +51,11 @@ function clientsList(){
 const client=id=>clientsList().find(p=>p.personId===id);
 const related=(table,id)=>db[table].filter(r=>r.personId===id&&visible(r));
 const activeTasks=()=>db.tasks.filter(t=>visible(t)&&!t.取消);
-function nextStage(t){return stages.find(k=>!t[k+'完成時間'])||''}
+function blankDeposit(t){return !t.下訂日期&&!t.下訂完成時間}
+function nextStage(t){
+ if(['已完成','完成'].includes(t.狀態)||t.目前流程==='已完成'||t.交屋完成時間)return '';
+ return stages.find(k=>!t[k+'完成時間']&&!(k==='下訂'&&blankDeposit(t)))||'';
+}
 function isSold(id){return db.customers.some(x=>formal(x)&&HXDeals.keys(x.成交戶別,false).includes(id))}
 function available(id){return valid(homes.get(id))&&!isSold(id)}
 function soldPark(id){return db.customers.some(x=>formal(x)&&HXDeals.overlap(x.車位編號,id,true))}
@@ -191,7 +195,7 @@ function more(){
  '<div class="hx-support">'+button('操作說明','help','','','doc')+button('登出 CRM','logout','','','shield')+'</div>';
 }
 function help(){
- dialog('現場操作說明','<div class="stack">'+summary('接待登記單','點來客或來電直接開表。先存稱呼，再從今日的待補資料補齊。預約客到場請從今日清單帶入。')+(canTeam()?summary('查全組或個人','今日搜尋和客戶頁預設查全組，可切換我的客戶。全組以每筆來訪列出，待辦與個人日報只算自己。'):'' )+summary('排班與休假','更多 → 排班與休假，點日期查看休假名單。確認人員及假別後再儲存。按更新資料可取得最新班表。')+summary('查客戶或房車','輸入稱呼、電話末四碼、戶別、車號或功能。房車只供查詢，請核對資料時間。')+summary('來人登記','新客先填稱呼即可儲存。回籠請沿用原客戶卡。從待補資料完成日報欄位。來電或預約要確認到場，才算來人。')+summary('接續紀錄','同號先核對本人再選回籠。舊預約首次串聯請核對歸屬。草稿只保留在本頁，切換帳號請先登出。')+summary('儲存與更正','收到伺服器回覆才顯示已儲存。遇到待核對請保留操作編號，勿重送。個人頁只列本人紀錄，主管可切換團隊統計，正式日報以原匯出回執為準。')+'</div>')
+ dialog('現場操作說明','<div class="stack">'+summary('已購進度','客戶 → 已購，按戶查看拆款與更新進度。主管可在全組唯讀查詢。待核對請由更多 → 已購與交屋查原紀錄。')+summary('接待登記單','點來客或來電直接開表。先存稱呼，再從今日的待補資料補齊。預約客到場請從今日清單帶入。')+(canTeam()?summary('查全組或個人','今日搜尋和客戶頁預設查全組，可切換我的客戶。全組以每筆來訪列出，待辦與個人日報只算自己。'):'' )+summary('排班與休假','更多 → 排班與休假，點日期查看休假名單。確認人員及假別後再儲存。按更新資料可取得最新班表。')+summary('查客戶或房車','輸入稱呼、電話末四碼、戶別、車號或功能。房車只供查詢，請核對資料時間。')+summary('來人登記','新客先填稱呼即可儲存。回籠請沿用原客戶卡。從待補資料完成日報欄位。來電或預約要確認到場，才算來人。')+summary('接續紀錄','同號先核對本人再選回籠。舊預約首次串聯請核對歸屬。草稿只保留在本頁，切換帳號請先登出。')+summary('儲存與更正','收到伺服器回覆才顯示已儲存。遇到待核對請保留操作編號，勿重送。個人頁只列本人紀錄，主管可切換團隊統計，正式日報以原匯出回執為準。')+'</div>')
 }
 
 const $=s=>document.querySelector(s);
@@ -325,7 +329,7 @@ function teamDirectory(){
  if(!names.includes(teamStaff))teamStaff='';
  const opts=choose([['','全部接待人員'],...names.map(s=>[s,s])],teamStaff);
  return head('全組客戶','按來訪紀錄列出，初訪和回籠分開顯示。',button('團隊總覽','old','team-overview','','clipboard')+button(teamBusy?'更新中…':'更新全組','updateTeam','','tight','reset',teamBusy)+button('來客登記','new','','primary','pen'))+
- clientTabs()+'<section class="panel list hx-group"><div class="hx-query"><div class="search">'+ico('search')+'<input type="search" autocomplete="off" id="search" aria-label="搜尋全組客戶" maxlength="60" placeholder="姓名、電話末四碼、接待人員或戶別"></div><select id="teamStaff" aria-label="篩選接待人員">'+opts+'</select></div><div class="spread wrap hx-tally"><b id="hx-team-total" aria-live="polite"></b><span class="hint">'+e(teamSync||'資料來自團隊客戶總覽')+'</span></div><div id="results"></div></section>';
+ clientTabs()+'<section class="panel list hx-group"><div class="hx-query"><div class="search">'+ico('search')+'<input type="search" autocomplete="off" id="search" aria-label="搜尋全組客戶" maxlength="60" placeholder="姓名、電話末四碼、接待人員或戶別"></div><select id="teamStaff" aria-label="篩選接待人員">'+opts+'</select></div>'+(rights.tasks?'<div class="chips">'+chip('全部','clientFilter','all',true)+chip('已購','clientFilter','deal',false)+'</div>':'')+'<div class="spread wrap hx-tally"><b id="hx-team-total" aria-live="polite"></b><span class="hint">'+e(teamSync||'資料來自團隊客戶總覽')+'</span></div><div id="results"></div></section>';
 }
 function listTeam(){
  const rows=teamRows(),found=rows.filter(p=>(!teamStaff||String(p.接待人員||'未指定')===teamStaff)&&matchesTeam(p,search));
@@ -354,14 +358,157 @@ async function syncGroup(){
 }
 
 
+// Uses the field view's existing scope, permissions, formatting, and modal.
+function buyerRows(){
+ if(!rights.tasks||!port.purchases)return [];
+ const group=teamMode&&canTeam(), units=new Map();
+ const people=(group?teamRows():records()).filter(formal);
+ for(const p of people){
+  const keys=HXDeals.keys(p.成交戶別,false);
+  for(const key of keys.length?keys:['unknown:'+p.id]){
+   if(!units.has(key))units.set(key,{key,people:[],tasks:[],review:!keys.length});
+   const row=units.get(key);
+   row.people.push(p);
+   if(!hxDealParts_(p.成交戶別,false).every(v=>v.valid))row.review=true;
+  }
+ }
+ for(const task of port.purchases.list(group)){
+  if(task.取消||['退戶','取消','已取消'].includes(task.狀態)||(!group&&!visible(task)))continue;
+  const parts=hxDealParts_(task.戶別樓層,false), keys=HXDeals.keys(task.戶別樓層,false);
+  for(const key of keys){
+   const row=units.get(key);if(!row)continue;
+   if(keys.length!==1||parts.some(v=>!v.valid)||!row.people.some(p=>String(p.id)===String(task.客戶ID)&&p.接待人員===task.負責人))row.review=true;
+   else row.tasks.push(task);
+  }
+ }
+ return [...units.values()].map(row=>{
+  const {people,tasks}=row;
+  const dates=new Set(people.map(p=>p.成交日期).filter(Boolean));
+  row.review ||= tasks.length!==1||dates.size>1;
+  row.t=row.review?null:tasks[0];
+  row.names=[...new Set(people.map(p=>p.姓名))].join('、');
+  row.staff=[...new Set(people.map(p=>p.接待人員))].join('、');
+  row.unit=row.key.startsWith('unknown:')?'戶別待確認':row.key;
+  row.next=row.t?nextStage(row.t):'';
+  row.date=row.next?row.t[row.next+'日期']:'';
+  return row;
+ }).sort((a,b)=>(a.review?'9999':a.next?a.date||'9998':'9999z').localeCompare(b.review?'9999':b.next?b.date||'9998':'9999z')||a.key.localeCompare(b.key));
+}
+function buyerCard(r){
+ const {key,t,next,date}=r;
+ const title='<div class="bu-head"><div><strong>'+e(r.unit)+'</strong><h2>'+e(r.names)+'</h2></div>'+pill(!t?'待核對':next?'待'+next:'已交屋',!t?'late':next?'visit':'ok')+'</div>';
+ const owner='<div class="bu-owner">負責業務　'+e(r.staff)+'</div>';
+ if(!t)return '<article class="bu-card">'+title+owner+'<p class="bu-alert">戶別或進度尚未一一對應，請至「更多 → 已購與交屋」核對原始紀錄。</p></article>';
+ const count=stages.filter(k=>t[k+'完成時間']).length;
+ const steps='<ol class="bu-steps">'+stages.map(k=>'<li class="'+(t[k+'完成時間']?'done':k===next?'now':'')+'"><span aria-hidden="true">'+(t[k+'完成時間']?'✓':k==='下訂'&&blankDeposit(t)?'—':stages.indexOf(k)+1)+'</span>'+k+'</li>').join('')+'</ol>';
+ const timing=next?(date?md(date)+' '+(t[next+'時間']||''):'日期待排'):'';
+ const action=next?(teamMode?'查看進度':'更新進度'):'查看紀錄';
+ return '<article class="bu-card" data-unit="'+e(key)+'">'+title+owner+steps+
+ '<div class="bu-when">'+ico('cal','sm')+'<b>'+e(next?(date&&date<today()?'逾期 ・ ':'')+next+'　'+timing:'已完成交屋')+'</b><span>'+(next?count+' / '+(blankDeposit(t)?5:6):'已結案')+'</span></div>'+
+ '<div class="bu-pair">'+button('查看拆款','buPlan',key,'','doc')+button(action,'buStage',key,'primary','clipboard')+'</div></article>';
+}
+function listBuyers(){
+ const key=compact(search);
+ const rows=buyerRows().filter(r=>(!teamMode||!teamStaff||r.people.some(p=>p.接待人員===teamStaff))&&
+  (!key||[r.names,r.staff,r.unit,r.review?'待核對':r.next?'待'+r.next:'已交屋',...r.people.flatMap(p=>[p.電話,p.需求房型,p.來源管道])].some(s=>compact(s).includes(key))));
+ const pending=rows.filter(r=>r.review).length;
+ const html='<div class="bu-total" aria-live="polite"><b>已購進度</b><span>'+rows.filter(r=>!r.key.startsWith('unknown:')).length+' 戶'+(pending?' ・ '+pending+' 筆待核對':'')+'</span></div>';
+ $('#results').innerHTML=html+(rows.length?'<div class="bu-grid">'+rows.map(buyerCard).join('')+'</div>':empty(key||teamStaff?'找不到符合的已購客戶。':'目前沒有已購紀錄。'));
+}
+function openPurchases(asTeam=false){
+ if(!rights.tasks)return;
+ closeDialog();active='clients';teamMode=!!(asTeam&&canTeam());filter='deal';search='';teamStaff='';draw();window.scrollTo(0,0);
+}
+function buyerByKey(key){
+ const row=buyerRows().find(r=>r.key===key);
+ if(!row?.t)throw Error('找不到對應的進度，請重新整理後核對。');
+ return row;
+}
+function readBuyerPlan(t){
+ try{const p=JSON.parse(t.拆款計畫);if(p&&planKeys.every(k=>Number.isSafeInteger(p[k])&&p[k]>=0))return p}catch{}
+ return null;
+}
+const buMoney='type="number" min="0" step="0.0001" inputmode="decimal" required';
+function buTotal(){
+ const inputs=[...document.querySelectorAll('#modal .bu-money input')];
+ const total=inputs.reduce((n,i)=>n+Math.round(Number(i.value)*10000),0);
+ $('#buTotal').textContent=inputs.every(i=>i.validity.valid)&&Number.isSafeInteger(total)?cash(total/10000)+' 萬元':'待補';
+}
+function showBuyer(key,plan){
+ const r=buyerByKey(key),{t,next}=r, values=readBuyerPlan(t);
+ const intro='<div class="bu-context"><b>'+e(r.unit)+'　'+e(r.names)+'</b><small>負責業務　'+e(r.staff)+'</small></div>';
+ const canWrite=visible(t)&&!teamMode;
+ let html=intro;
+ if(plan){
+  if(canWrite&&(!t.簽約日期||!t.簽約時間)){
+   html+='<small>原紀錄缺少簽約時間，儲存拆款時需一併補齊。</small><div class="bu-pair">'+field('簽約日期','buSignDate',t.簽約日期,'type="date" required'+(t.簽約日期?' readonly':''))+field('簽約時間','buSignTime',t.簽約時間,'type="time" required'+(t.簽約時間?' readonly':''))+'</div>';
+  }
+  html+='<div class="bu-pair bu-money">'+planKeys.map((k,i)=>field(k+'（萬元）','pay'+i,values?values[k]/10000:'',buMoney+(canWrite?'':' readonly'))).join('')+'</div><div class="bu-when">總價<b id="buTotal"></b></div><small>這是約定拆款，調整金額不會登記實收。</small>';
+ }else{
+  html+='<div class="bu-history">'+stages.map(k=>'<div><b>'+e(k)+'</b><span>'+e(t[k+'日期']||'')+' '+e(t[k+'時間']||'')+'</span>'+pill(t[k+'完成時間']?'已完成':k===next?'待處理':k==='下訂'&&blankDeposit(t)?'免補':!next?'未登記':'未到',''+(t[k+'完成時間']?'ok':k===next?'visit':'dim'))+'</div>').join('')+'</div>';
+  if(next&&canWrite){
+   html+='<div class="bu-pair">'+field(next+'日期','buDate',r.date||today(),'type="date" required')+(next==='下訂'?'':field(next+'時間','buTime',t[next+'時間']||'','type="time" required'))+'</div>';
+   if(funds[next]){
+    const received=t[next+'實收確認']==='已收';
+    html+=field(funds[next]+'實收累計（萬元）','buAmount',t[next+'繳款金額']??'',buMoney.replace(' required','')+(received?' readonly':''));
+    html+='<small>'+(values?'應繳 '+cash(values[funds[next]]/10000)+' 萬元。':'')+(received?'已登錄實收。如需更正，請到「已購與交屋」。':'完成時會計入實收，未收請填 0。')+'</small>';
+   }
+   html+='<label class="bu-done"><input type="checkbox" name="buComplete"> 確認已完成'+e(next)+'</label><small>未勾選只儲存安排。</small>';
+  }
+ }
+ const editable=canWrite&&(plan||next);
+ dialog(plan?'拆款明細':next?(canWrite?'更新進度':'查看進度'):'交屋紀錄',editable?form(plan?'buPlan':'buStage',key,html,plan?'儲存拆款':'儲存進度'):'<div class="stack">'+html+(teamMode?'<small>全組進度僅供查看。</small>':'')+'</div>');
+ if(editable){const f=$('#modal form');f.dataset.task=t.id;f.dataset.step=next;f.dataset.version=JSON.stringify(t)}
+ if(plan)buTotal();
+}
+async function saveBuyer(f,v){
+ const {id:key,task,step,save,version}=f.dataset;
+ const {t,next}=buyerByKey(key);
+ if(teamMode||!visible(t)||String(t.id)!==task||step!==next||version!==JSON.stringify(t))throw Error('進度已變更，請關閉後重開。');
+ let payload;
+ if(save==='buPlan'){
+  const plan=Object.fromEntries(planKeys.map((k,i)=>[k,Math.round(Number(v['pay'+i])*10000)]));
+  if(!Number.isSafeInteger(Object.values(plan).reduce((a,b)=>a+b,0)))throw Error('請核對拆款金額。');
+  payload={拆款計畫:JSON.stringify(plan),date:v.buSignDate,time:v.buSignTime};
+ }else{
+  const complete=!!v.buComplete;
+  if(!next)throw Error('已交屋。');
+  if(complete&&v.buDate>today())throw Error('日期還沒到，請先儲存安排。');
+  if(complete&&funds[next]&&!v.buAmount)throw Error('請填寫繳款金額，無款項請填 0。');
+  if(complete&&!confirm('確定將 '+key+' 的「'+next+'」標為完成？'+(funds[next]?' 實收累計 '+cash(v.buAmount)+' 萬元。':'')))return;
+  payload={stage:next,complete,date:v.buDate,time:v.buTime||'',amount:v.buAmount?Number(v.buAmount):null};
+ }
+ if(!connected||renews||unsure||navigator.onLine===false)throw Error('請關閉後按更新，核對最新資料。');
+ if(f.dataset.hold)throw Error('請勿重送，請關閉後更新資料。');
+ const submit=f.querySelector('button[type=submit]');submit.textContent='儲存中…';
+ try{await port.purchases.save(t,payload,key)}
+ catch(err){
+  if(err.uncertain)f.dataset.hold='1';
+  submit.textContent=err.uncertain?'請先核對':save==='buPlan'?'儲存拆款':'儲存進度';
+  throw err
+ }
+ try{take(await port.send('fieldRead'));lastAt=Date.now();connected=true;renews=false}
+ catch{offline();badConnection()}
+ finish(key+(save==='buPlan'?' 拆款已更新':payload.complete?' 已完成'+next:' 已儲存安排'));
+}
+
+
 function people(){
+ if(filter==='deal'&&rights.tasks&&port.purchases){
+  const group=teamMode&&canTeam();
+  const options=choose([['','全部接待人員'],...[...new Set(teamRows().map(p=>p.接待人員))].map(v=>[v,v])],teamStaff);
+  const filters=group?[['all','全部'],['deal','已購']]:[['all','全部'],['follow','待回訪'],['visit','有預約'],['deal','已購'],['fill','待補資料']];
+  return head(group?'全組客戶':'我的客戶',group?'全組已購進度 ・ 僅供查看':e(mine())+' ・ 我的接待紀錄',group?button('團隊總覽','old','team-overview','','users'):button('預約行事曆','old','appointments','','cal'))+clientTabs()+
+   '<section class="panel list bu-list"><div class="'+(group?'hx-query':'')+'"><div class="search">'+ico('search')+'<input type="search" id="search" placeholder="搜尋姓名、電話、戶別或進度" maxlength="48" autocomplete="off" aria-label="搜尋已購客戶"></div>'+(group?'<select id="teamStaff" aria-label="篩選接待人員">'+options+'</select>':'')+'</div><div class="chips clientFilters">'+filters.map(([id,l])=>chip(l,'clientFilter',id,filter===id)).join('')+'</div><div id="results"></div></section>';
+ }
+
  if(teamMode&&canTeam())return teamDirectory();
  const filters=[['all','全部'],['follow','待回訪'],['visit','有預約'],['deal','已購'],['fill','待補資料']];
  return head('我的客戶',e(mine())+' ・ 我的接待紀錄',button('預約行事曆','old','appointments','','cal'))+clientTabs()+'<div class="cols"><div class="panel list"><div class="search">'+ico('search')+'<input type="search" placeholder="姓名、電話、戶別、需求或來源" maxlength="48" id="search" autocomplete="off" aria-label="搜尋客戶"></div><div class="chips clientFilters">'+filters.map(([id,l])=>chip(l,'clientFilter',id,filter===id)).join('')+'</div><div id="results"></div></div><aside class="pc" id="profile"></aside></div>'
 }
 function searchList(){
  const input=$('#search');if(!input)return;if(input.value!==search)input.value=search;
- if(teamMode&&canTeam())return listTeam();
+ if(filter==='deal'&&rights.tasks&&port.purchases)return listBuyers();if(teamMode&&canTeam())return listTeam();
  const list=findClients(search).filter(p=>clientAllows(p,filter));
  if(list.length&&!list.some(p=>p.personId===current))current=list[0].personId;
  $('#results').innerHTML=list.map(p=>'<div class="item '+(current===p.personId?'active':'')+'"><button class="line" data-do="person" data-id="'+e(p.personId)+'"><span class="av">'+e(p.姓名[0])+'</span><span class="grow"><span class="name">'+e(p.姓名)+' '+statusTag(p)+'</span><span class="hint">'+e([last4(p),p.成交戶別||full(p)||p.賞屋戶別,p.需求房型,p.來源管道,p.下次追蹤日&&'追蹤 '+md(p.下次追蹤日)].filter(Boolean).join(' ・ '))+'</span></span>'+ico('arrow')+'</button></div>').join('')||empty('沒有符合的客戶。');
@@ -388,7 +535,7 @@ function card(p){
  ${summary((formal(p)?'成交戶別':p.prospect?'意向戶別':'上次看房')+'　'+room,p.客戶磨點||p.再訪計畫||'可補充客戶最在意的條件。')}
  ${p.下次追蹤日&&!formal(p)?'<div class="small '+(p.下次追蹤日<today()?'rust':'blue')+'">下次追蹤　'+e(p.下次追蹤日)+'</div>':''}
  ${due?button('補齊 '+md(due.訪客日期)+' 資料 ・ '+missing(due).length+' 欄','fill',due.id,'','pen'):''}
- ${t?button('已購進度 ・ '+(nextStage(t)||'已交屋'),'stage',t.id,'primary','clipboard'):'<div class="pair">'+button('查房車','match',id,'','room')+(p.prospect?button('預約清單','old','appointments','primary','cal'):button('記回訪','follow',id,'primary','phone'))+'</div>'}
+ ${(formal(p)||t)&&rights.tasks?button('已購進度','buPerson',id,'primary','clipboard'):'<div class="pair">'+button('查房車','match',id,'','room')+(p.prospect?button('預約清單','old','appointments','primary','cal'):button('記回訪','follow',id,'primary','phone'))+'</div>'}
  <div class="row wrap subactions">${!formal(p)?button('記來電','callClient',id,'tight'):''}${!formal(p)&&!p.prospect?button('回訪草稿','draft',id,'tight'):''}${!formal(p)&&(!p.prospect||openAppts(p).some(a=>a.預約日期<=today()))?button(p.prospect?'確認到場':'再訪','revisit',id,'tight'):''}${p.prospect?'':button('完整資料','edit',p.id,'tight')}${formal(p)?button('維修通報','repairNew',id,'tight'):(p.prospect?'':button('約看屋','book',id,'tight'))}</div>
  <div class="section stack"><div class="spread"><h3>最近往來</h3>${events.length>3?button('全部 '+events.length+' 筆','log',id,'plain tight'):''}</div><div class="timeline">${events.slice(0,3).join('')||'<small>尚無紀錄</small>'}</div></div></section>`;
 }
@@ -849,7 +996,7 @@ function callRow(c){
 function finish(msg,page=active){closeDialog();if(page!==active)go(page);else draw();notice(connected?msg:'已存入伺服器，請重新同步。')}
 async function submitTrial(form,v){
  const {save:k,id}=form.dataset,p=client(id);
- if(k==='intake'||k==='reserve'||k==='fill')return saveIntake(form,v);
+ if(k==='buPlan'||k==='buStage')return saveBuyer(form,v);if(k==='intake'||k==='reserve'||k==='fill')return saveIntake(form,v);
  if(k==='follow'){
   const pause=v.result==='暫停追蹤',date=pause?'':v.when;
   if(!p||(!pause&&date<=today()))throw Error('請選明天或以後的追蹤日。');
@@ -908,7 +1055,7 @@ document.addEventListener('submit',async ev=>{
 });
 document.addEventListener('input',ev=>{
  const t=ev.target;
- if(t.id==='search'){search=t.value;teamLimit=30;searchList()}
+ if(t.closest('.bu-money'))buTotal();if(t.id==='search'){search=t.value;teamLimit=30;searchList()}
  if(t.id==='universal')renderSearch(t.value);
  if(t.id==='lookupInput'){lookup.query=t.value;renderLookup()}
  if(t.closest('form.intake'))inputIntake(t);
@@ -931,7 +1078,7 @@ async function doAction(b){
  switch(k){
  case 'dailyScope':if(active==='check'&&dailyAllowed()){dailyTeam=id==='1';draw()}return;
  case 'page':if(id==='clients'&&canTeam())scopePage('mine');else go(id);break;
-  case 'scope':return scopePage(id);
+  case 'scope':if(filter==='deal'&&rights.tasks)return openPurchases(id==='team');return scopePage(id);
   case 'allTeam':return scopePage('team',$('#universal')?.value||'');
   case 'moreTeam':teamLimit+=30;return searchList();
   case 'teamVisit':return teamDetail(id);
@@ -956,7 +1103,10 @@ async function doAction(b){
  case 'revisit':return arriveClient(p);
  case 'stage':return openOriginal('tasks',id);
  case 'repair':case 'repairNew':return openOriginal('maintenance');
- case 'reload':if(canTeam())await syncGroup();return refresh(true);
+ case 'reload':
+  if(canTeam())await syncGroup();
+  else if(active==='clients'&&rights.tasks&&port.purchases)await port.purchases.refresh();
+  return refresh(true);
  case 'classic':return originalOpen('dashboard');
  case 'logout':return port.logout();
  case 'new':intake('intake','',id);break;
@@ -965,6 +1115,12 @@ async function doAction(b){
  case 'chip':setChip(b);break;
  case 'discard':discardDraft(b);break;
  case 'reuse':return useExisting(id,b);
+ case 'buPlan':case 'buStage':return showBuyer(id,k==='buPlan');
+ case 'buPerson':{
+  const rows=records().filter(x=>x.personId===id&&formal(x));
+  if(!rows.length)return openOriginal('tasks');
+  openPurchases();search=rows[0].姓名||'';searchList();return;
+ }
  case 'clientFilter':filter=id;draw();break;
  case 'clearSearch':$('#universal').value='';renderSearch('');$('#universal').focus();break;
  case 'match':current=id;return gotoLookup(full(p)||p.賞屋戶別||'');

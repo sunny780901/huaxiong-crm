@@ -132,6 +132,61 @@ window.hxPortal=(()=>{
   if(id&&view==='customer-form')editCustomer(id);
   if(id&&view==='tasks'&&appData.tasks.some(t=>String(t.id)===id))editTask(id);
  }
+ // Only return the fields used by the cards, scoped to the current account.
+ function purchaseRows(group=false){
+  if(!available()||!currentUser.permissions?.modules?.tasks||(group&&!teamAllowed()))return [];
+  const names=['id','負責人','客戶ID','客戶姓名','戶別樓層','狀態','目前流程','期限','指定時間','拆款計畫'];
+  for(const stage of TASK_STAGES)for(const suffix of ['日期','時間','完成時間','繳款金額','實收確認'])names.push(stage+suffix);
+  return (appData.tasks||[]).filter(t=>group||t.負責人===currentUser.name).map(t=>{
+   const x=Object.fromEntries(names.map(k=>[k,t[k]??'']));
+   for(const k of TASK_STAGES){
+    x[k+'日期']=normalizeTaskDate(x[k+'日期']);
+    x[k+'時間']=normalizeTaskTime(x[k+'時間']);
+    x[k+'繳款金額']=normalizeTaskAmount(x[k+'繳款金額']);
+   }
+   x.簽約時間 ||= normalizeTaskTime(x.指定時間);
+   x.簽約日期 ||= normalizeTaskDate(x.期限);
+   return x;
+  });
+ }
+ async function refreshPurchases(){
+  const n=attempt;
+  if(!available()||!currentUser.permissions?.modules?.tasks)throw Error('請重新登入。');
+  const data=await apiPost('getAll',{compactCustomerLists:true},null,true);
+  if(!data||!Array.isArray(data.tasks)||!available()||n!==attempt)throw Error('無法核對已購資料，請關閉後按更新。');
+  if(!HXUI.matches(data)||!data.session.permissions?.fieldDesk||!data.session.permissions.modules?.tasks||
+    JSON.stringify(currentUser.permissions)!==JSON.stringify(data.session.permissions)){
+   reset();location.reload();throw Error('權限已變更，請重新登入。');
+  }
+  acceptAppData(data);initAppUI();dirty=false;
+ }
+ async function savePurchase(before,payload,key){
+  const n=attempt,id=String(before.id);
+  await refreshPurchases();
+  const t=purchaseRows().find(x=>String(x.id)===id);
+  const matches=(appData.tasks||[]).filter(x=>!['已取消','取消','退戶'].includes(x.狀態)&&HXDeals.keys(x.戶別樓層,false).includes(key));
+  const customer=t&&(appData.customers||[]).find(p=>String(p.id)===String(t.客戶ID)&&p.接待人員===currentUser.name&&p.成交狀態==='正式成交'&&!['已取消','取消','退戶'].includes(p.簽約狀態)&&HXDeals.keys(p.成交戶別,false).includes(key));
+  if(!customer||!id||matches.length!==1||String(matches[0].id)!==id||!canEditOwnedRecord(matches[0],t.負責人)||JSON.stringify(t)!==JSON.stringify(before))
+   throw Error('進度或歸屬已變更，請關閉後按更新再核對。');
+  const plan=!!payload.拆款計畫,stage=payload.stage;
+  const body=plan?{戶別樓層:t.戶別樓層,客戶姓名:t.客戶姓名,期限:t.簽約日期||payload.date,指定時間:t.簽約時間||payload.time,拆款計畫:payload.拆款計畫}:payload;
+  if(plan&&(!body.期限||!body.指定時間))throw Error('請補齊簽約日期與時間。');
+  const failure={};
+  const result=await apiPost(plan?'updateTask':'advanceTaskStage',body,id,true,failure);
+  const uncertain=()=>Object.assign(Error('未能確認儲存結果，請勿重送。關閉後按更新，核對該戶進度。'),{uncertain:true});
+  if(!available()||n!==attempt)throw uncertain();
+  if(!result&&['VALIDATION_ERROR','FORBIDDEN','INVALID_STAGE_ORDER','NOT_FOUND'].includes(currentUser.lastErrorCode))throw Error(failure.message||'未儲存，請核對資料。');
+  if(!result||String(result.id)!==id)throw uncertain();
+  if(plan){
+   if(result.拆款計畫!==body.拆款計畫)throw uncertain();
+  }else if(result[stage+'日期']!==body.date||(stage!=='下訂'&&result[stage+'時間']!==body.time)||
+    (body.amount!=null&&normalizeTaskAmount(result[stage+'繳款金額'])!==String(body.amount))||
+    (body.complete&&!result[stage+'完成時間']))throw uncertain();
+  upsertLocalRecord('tasks',result,id);renderChangedModule('tasks');
+  return result;
+ }
+ const purchases={list:purchaseRows,refresh:refreshPurchases,save:savePurchase};
+
  function ready(){
   if(!signed()){if(started)reset();return}
   if(started&&available())return;
@@ -151,11 +206,11 @@ window.hxPortal=(()=>{
     if(!frame.contentWindow.hxOpen)return entryFailure(id);
     const first=await send('fieldRead');
     if(id!==attempt||!available())return;
-    frame.contentWindow.hxOpen(first,{send,legacy,manager:isManager(),canTeam:teamAllowed,team:teamSource,updateTeam,logout:()=>logoutCRM(),active:()=>!!frame&&!frame.hidden&&available()});
+    frame.contentWindow.hxOpen(first,{send,purchases,legacy,manager:isManager(),canTeam:teamAllowed,team:teamSource,updateTeam,logout:()=>logoutCRM(),active:()=>!!frame&&!frame.hidden&&available()});
     clearEntry();show();
    }catch(err){entryFailure(id,err)}
   };
-  frame.onerror=()=>entryFailure(id);frame.src='assets/field.html?v=20261216-2';document.body.append(frame);
+  frame.onerror=()=>entryFailure(id);frame.src='assets/field.html?v=20261218-1';document.body.append(frame);
  }
  let reportSequence=0,reportKey='';
  function maySeeTotals(){
