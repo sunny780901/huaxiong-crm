@@ -295,7 +295,7 @@
 <link rel="stylesheet" href="assets/suite.css?v=20261212-8">
 <script src="assets/deals.js?v=20261212-8"></script>
     <script src="assets/suite.js?v=20261212-7"></script>
-<script src="assets/field-portal.js?v=20261218-1"></script>
+<script src="assets/field-portal.js?v=20261218-2"></script>
 </head>
 <body id="hx-app" class="min-h-screen flex flex-col">
 
@@ -3228,9 +3228,15 @@
         }
 
         async function deleteOwnedRecord(type, id, title) {
-            if (!confirm(`確定刪除這筆${title}嗎？刪除後無法復原。`)) return;
+            if (!confirm(type === 'task' ? '只刪除這筆已購進度，不會自動補回。客戶資料與成交業績保留。確定刪除？' : `確定刪除這筆${title}嗎？刪除後無法復原。`)) return;
             const actions = { appointment: 'deleteAppointment', task: 'deleteTask', maintenance: 'deleteMaintenance' };
-            if (await apiPost(actions[type], {}, id)) {
+            const result = await apiPost(actions[type], {}, id);
+            if (result) {
+                if (type === 'task' && result.removedFrom && result.removedUnits) {
+                    for (const c of [...(appData.customers||[]),...(appData.teamCustomers||[])]) {
+                        if (String(c.id) === result.removedFrom) c.已刪進度 = [...new Set([...(c.已刪進度||[]), ...result.removedUnits])];
+                    }
+                }
                 const collections = { appointment: 'appointments', task: 'tasks', maintenance: 'maintenance' };
                 const collection = collections[type];
                 removeLocalRecord(collection, id);

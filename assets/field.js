@@ -366,6 +366,7 @@ function buyerRows(){
  for(const p of people){
   const keys=HXDeals.keys(p.成交戶別,false);
   for(const key of keys.length?keys:['unknown:'+p.id]){
+   if(p.已刪進度?.includes(key)||(!keys.length&&p.已刪進度?.length))continue;
    if(!units.has(key))units.set(key,{key,people:[],tasks:[],review:!keys.length});
    const row=units.get(key);
    row.people.push(p);
@@ -413,7 +414,7 @@ function listBuyers(){
   (!key||[r.names,r.staff,r.unit,r.review?'待核對':r.next?'待'+r.next:'已交屋',...r.people.flatMap(p=>[p.電話,p.需求房型,p.來源管道])].some(s=>compact(s).includes(key))));
  const pending=rows.filter(r=>r.review).length;
  const html='<div class="bu-total" aria-live="polite"><b>已購進度</b><span>'+rows.filter(r=>!r.key.startsWith('unknown:')).length+' 戶'+(pending?' ・ '+pending+' 筆待核對':'')+'</span></div>';
- $('#results').innerHTML=html+(rows.length?'<div class="bu-grid">'+rows.map(buyerCard).join('')+'</div>':empty(key||teamStaff?'找不到符合的已購客戶。':'目前沒有已購紀錄。'));
+ $('#results').innerHTML=html+(rows.length?'<div class="bu-grid">'+rows.map(buyerCard).join('')+'</div>':empty(key||teamStaff?'找不到符合的已購客戶。':'目前沒有可顯示的已購進度。'));
 }
 function openPurchases(asTeam=false){
  if(!rights.tasks)return;
@@ -535,7 +536,7 @@ function card(p){
  ${summary((formal(p)?'成交戶別':p.prospect?'意向戶別':'上次看房')+'　'+room,p.客戶磨點||p.再訪計畫||'可補充客戶最在意的條件。')}
  ${p.下次追蹤日&&!formal(p)?'<div class="small '+(p.下次追蹤日<today()?'rust':'blue')+'">下次追蹤　'+e(p.下次追蹤日)+'</div>':''}
  ${due?button('補齊 '+md(due.訪客日期)+' 資料 ・ '+missing(due).length+' 欄','fill',due.id,'','pen'):''}
- ${(formal(p)||t)&&rights.tasks?button('已購進度','buPerson',id,'primary','clipboard'):'<div class="pair">'+button('查房車','match',id,'','room')+(p.prospect?button('預約清單','old','appointments','primary','cal'):button('記回訪','follow',id,'primary','phone'))+'</div>'}
+ ${formal(p)&&!t&&p.已刪進度?.length&&HXDeals.keys(p.成交戶別,false).every(k=>p.已刪進度.includes(k))?'<p class="hint">進度已刪除，成交紀錄保留。</p>':(formal(p)||t)&&rights.tasks?button('已購進度','buPerson',id,'primary','clipboard'):'<div class="pair">'+button('查房車','match',id,'','room')+(p.prospect?button('預約清單','old','appointments','primary','cal'):button('記回訪','follow',id,'primary','phone'))+'</div>'}
  <div class="row wrap subactions">${!formal(p)?button('記來電','callClient',id,'tight'):''}${!formal(p)&&!p.prospect?button('回訪草稿','draft',id,'tight'):''}${!formal(p)&&(!p.prospect||openAppts(p).some(a=>a.預約日期<=today()))?button(p.prospect?'確認到場':'再訪','revisit',id,'tight'):''}${p.prospect?'':button('完整資料','edit',p.id,'tight')}${formal(p)?button('維修通報','repairNew',id,'tight'):(p.prospect?'':button('約看屋','book',id,'tight'))}</div>
  <div class="section stack"><div class="spread"><h3>最近往來</h3>${events.length>3?button('全部 '+events.length+' 筆','log',id,'plain tight'):''}</div><div class="timeline">${events.slice(0,3).join('')||'<small>尚無紀錄</small>'}</div></div></section>`;
 }
