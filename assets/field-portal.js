@@ -10,6 +10,21 @@ window.hxPortal=(()=>{
   document.documentElement.classList.remove('hx-full');
  }
  function available(){return signed()&&owner===identity()}
+ // 無原卡的回籠沿用既有完整表單。限制為當日新增，不傳舊客編號或成交資料。
+ async function addReturn(row){
+  if(!available()||!currentUser.permissions.modules.customerForm)throw Object.assign(Error('請重新登入。'),{code:'FORBIDDEN'});
+  const date=new Date(Date.now()+28800000).toISOString().slice(0,10);
+  const staff=normalizeReceptionStaffName(currentUser.name);
+  if(row.訪客日期!==date||normalizeReceptionStaffName(row.接待人員)!==staff||!row.姓名?.trim())
+   throw Object.assign(Error('請核對日期、姓名與接待人員。'),{code:'VALIDATION_ERROR'});
+  const fields=Object.fromEntries('姓名 電話 來源管道 居住行政區 年齡區間 職業 需求房型 賞屋戶別 樓層 客戶磨點 下次追蹤日'.split(' ').map(k=>[k,row[k]??'']));
+  const failure={};
+  const res=await apiPost('addCustomer',{...fields,案場:'華雄天地',訪客日期:date,接待人員:staff,訪客類別:'回籠',成交狀態:'未成交'},null,true,failure);
+  if(!available())throw Error('請重新登入後核對日報。');
+  dirty=true;
+  if(!res)throw Object.assign(Error(failure.message||'尚未收到系統確認。'),{code:currentUser.lastErrorCode||'UNKNOWN'});
+  return res;
+ }
  async function send(action,data={}){
   if(!available())throw Error('登入身分已變更，請重新登入。');
   const failure={};
@@ -206,11 +221,11 @@ window.hxPortal=(()=>{
     if(!frame.contentWindow.hxOpen)return entryFailure(id);
     const first=await send('fieldRead');
     if(id!==attempt||!available())return;
-    frame.contentWindow.hxOpen(first,{send,purchases,legacy,manager:isManager(),canTeam:teamAllowed,team:teamSource,updateTeam,logout:()=>logoutCRM(),active:()=>!!frame&&!frame.hidden&&available()});
+    frame.contentWindow.hxOpen(first,{send,addReturn,purchases,legacy,manager:isManager(),canTeam:teamAllowed,team:teamSource,updateTeam,logout:()=>logoutCRM(),active:()=>!!frame&&!frame.hidden&&available()});
     clearEntry();show();
    }catch(err){entryFailure(id,err)}
   };
-  frame.onerror=()=>entryFailure(id);frame.src='assets/field.html?v=20261220-3';document.body.append(frame);
+  frame.onerror=()=>entryFailure(id);frame.src='assets/field.html?v=20261220-4';document.body.append(frame);
  }
  let reportSequence=0,reportKey='';
  function maySeeTotals(){
