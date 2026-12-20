@@ -195,7 +195,7 @@ function more(){
  '<div class="hx-support">'+button('操作說明','help','','','doc')+button('登出 CRM','logout','','','shield')+'</div>';
 }
 function help(){
- dialog('現場操作說明','<div class="stack">'+summary('已購進度','客戶 → 已購，按戶查看拆款與更新進度。主管可在全組唯讀查詢。待核對請由更多 → 已購與交屋查原紀錄。')+summary('接待登記單','點來客或來電直接開表。先存稱呼，再從今日的待補資料補齊。預約客到場請從今日清單帶入。')+(canTeam()?summary('查全組或個人','今日搜尋和客戶頁預設查全組，可切換我的客戶。全組以每筆來訪列出，待辦與個人日報只算自己。'):'' )+summary('排班與休假','更多 → 排班與休假，點日期查看休假名單。確認人員及假別後再儲存。按更新資料可取得最新班表。')+summary('查客戶或房車','輸入稱呼、電話末四碼、戶別、車號或功能。房車只供查詢，請核對資料時間。')+summary('來人登記','新客先填稱呼即可儲存。回籠請沿用原客戶卡。從待補資料完成日報欄位。來電或預約要確認到場，才算來人。')+summary('接續紀錄','同號先核對本人再選回籠。舊預約首次串聯請核對歸屬。草稿只保留在本頁，切換帳號請先登出。')+summary('儲存與更正','收到伺服器回覆才顯示已儲存。遇到待核對請保留操作編號，勿重送。個人頁只列本人紀錄，主管可切換團隊統計，正式日報以原匯出回執為準。')+'</div>')
+ dialog('現場操作說明','<div class="stack">'+summary('已購進度','客戶 → 已購，按戶查看拆款與更新進度。主管可在全組唯讀查詢。待核對請由更多 → 已購與交屋查原紀錄。')+summary('接待登記單','新客按「來客登記」，電話詢問按「來電登記」。舊客再次到場按「回籠登記」，選取本人，填寫本次資料後按「確認到場 ・ 回籠」。')+(canTeam()?summary('查全組或個人','今日搜尋和客戶頁預設查全組，可切換我的客戶。全組以每筆來訪列出，待辦與個人日報只算自己。'):'' )+summary('排班與休假','更多 → 排班與休假，點日期查看休假名單。確認人員及假別後再儲存。按更新資料可取得最新班表。')+summary('查客戶或房車','輸入稱呼、電話末四碼、戶別、車號或功能。房車只供查詢，請核對資料時間。')+summary('來人登記','新客先填稱呼即可儲存。「記回訪」只記聯繫，不計入回籠。從待補資料完成日報欄位。來電或預約要確認到場，才算來人。')+summary('接續紀錄','同號先核對本人再選回籠。舊預約首次串聯請核對歸屬。草稿只保留在本頁，切換帳號請先登出。')+summary('儲存與更正','收到伺服器回覆才顯示已儲存。遇到待核對請保留操作編號，勿重送。個人頁只列本人紀錄，主管可切換團隊統計，正式日報以原匯出回執為準。')+'</div>')
 }
 
 const $=s=>document.querySelector(s);
@@ -274,6 +274,7 @@ function home(){
  <div class="paperbody">
  <div class="mainActions">
  <button data-do="new">${ico('pen')}<span>來客登記</span></button>
+ <button data-do="pickReturn">${ico('reset')}<span>回籠登記</span></button>
  <button data-do="call">${ico('call')}<span>來電登記</span></button>
  </div>
  <div class="apptBar">${button('預約賞屋','reserve','','plain','cal')}${button('預約清單','old','appointments','plain','time')}</div>
@@ -537,7 +538,7 @@ function card(p){
  ${p.下次追蹤日&&!formal(p)?'<div class="small '+(p.下次追蹤日<today()?'rust':'blue')+'">下次追蹤　'+e(p.下次追蹤日)+'</div>':''}
  ${due?button('補齊 '+md(due.訪客日期)+' 資料 ・ '+missing(due).length+' 欄','fill',due.id,'','pen'):''}
  ${formal(p)&&!t&&p.已刪進度?.length&&HXDeals.keys(p.成交戶別,false).every(k=>p.已刪進度.includes(k))?'<p class="hint">進度已刪除，成交紀錄保留。</p>':(formal(p)||t)&&rights.tasks?button('已購進度','buPerson',id,'primary','clipboard'):'<div class="pair">'+button('查房車','match',id,'','room')+(p.prospect?button('預約清單','old','appointments','primary','cal'):button('記回訪','follow',id,'primary','phone'))+'</div>'}
- <div class="row wrap subactions">${!formal(p)?button('記來電','callClient',id,'tight'):''}${!formal(p)&&!p.prospect?button('回訪草稿','draft',id,'tight'):''}${!formal(p)&&(!p.prospect||openAppts(p).some(a=>a.預約日期<=today()))?button(p.prospect?'確認到場':'再訪','revisit',id,'tight'):''}${p.prospect?'':button('完整資料','edit',p.id,'tight')}${formal(p)?button('維修通報','repairNew',id,'tight'):(p.prospect?'':button('約看屋','book',id,'tight'))}</div>
+ <div class="row wrap subactions">${!formal(p)?button('記來電','callClient',id,'tight'):''}${!formal(p)&&!p.prospect?button('回訪草稿','draft',id,'tight'):''}${!formal(p)&&(!p.prospect||openAppts(p).some(a=>a.預約日期<=today()))?button(p.prospect?'確認到場':'回籠登記','revisit',id,'tight'):''}${p.prospect?'':button('完整資料','edit',p.id,'tight')}${formal(p)?button('維修通報','repairNew',id,'tight'):(p.prospect?'':button('約看屋','book',id,'tight'))}</div>
  <div class="section stack"><div class="spread"><h3>最近往來</h3>${events.length>3?button('全部 '+events.length+' 筆','log',id,'plain tight'):''}</div><div class="timeline">${events.slice(0,3).join('')||'<small>尚無紀錄</small>'}</div></div></section>`;
 }
 function showCard(id){
@@ -739,7 +740,7 @@ function findClients(q){
 }
 const toolsList=[
  ...(canTeam()?[['全組客戶','scope','team','團隊客戶 主管 名單','users']]:[]),
- ['來客登記','new','','新增來人 初訪 接待 登記客戶','pen'],['來電登記','call','','電話 進線','call'],['預約賞屋','reserve','','預約帶看 看屋','cal'],['預約清單','old','appointments','行事曆 改期','cal'],
+ ['來客登記','new','','新增來人 初訪 接待 登記客戶','pen'],['回籠登記','pickReturn','','再訪 舊客 回來看屋','reset'],['來電登記','call','','電話 進線','call'],['預約賞屋','reserve','','預約帶看 看屋','cal'],['預約清單','old','appointments','行事曆 改期','cal'],
  ['查戶別與格局','lookup','','樓層 房型 坪數 平面圖 銷控 房屋 可售','room'],['查車位','lookup','parking','停車 車格 地下室','car'],['待補資料','page','pending','缺漏 補件','pen'],
  ['我的客戶','page','clients','回訪 回籠 再訪 客戶名單 客戶卡','users'],['日報核對','page','check','報表 統計 匯出 Excel CSV','clipboard'],['排班管理','old','schedule','休假 排休 班表','cal'],['維修通報','old','maintenance','修繕 報修','doc'],['已購與交屋','page','sales','簽約 對保 驗屋 拆款 已購 收款 交屋','clipboard']
 ];
@@ -862,6 +863,31 @@ function showDuplicates(f){
  const matches=phoneMatches(f),host=f.querySelector('.duplicate');
  host.hidden=!matches.length;
  host.innerHTML=matches.length?'<b>找到相同電話，請先核對</b><p>只有本人再訪才沿用原卡。家人共用電話可另存新客。</p>'+matches.map(p=>button(p.姓名+' ・ '+(formal(p)||f.dataset.save==='fill'?'查看原卡':f.dataset.save==='reserve'?'沿用預約':p.prospect?'確認到場':'帶入回籠'),'reuse',p.personId,'tight')).join(''):''
+}
+function pickReturn(){
+ dialog('回籠登記','<div class="stack"><div class="search">'+ico('search')+
+  '<input id="returnQuery" type="search" aria-label="搜尋我的舊客戶" placeholder="姓名、電話末四碼或戶別" autocomplete="off" maxlength="48"></div>'+
+  '<div id="returnMatches" aria-live="polite"></div></div>');
+ listReturns();
+ $('#returnQuery').focus();
+}
+function listReturns(all=false){
+ const query=$('#returnQuery').value.trim(),key=compact(query),number=tel(query);
+ // 依原客戶識別碼篩選，保留同名、共用電話的不同客戶。
+ const sold=new Set(records().filter(formal).map(r=>r.personId));
+ const rows=clientsList().filter(p=>!p.prospect&&!sold.has(p.personId)&&(
+  !query||(key&&[p.姓名,p.賞屋戶別,full(p)].some(x=>compact(x).includes(key)))||
+  (/^\+?\d+$/.test(key)&&number&&tel(p.電話).includes(number))
+ ));
+ const shown=all?rows:rows.slice(0,8);
+ const title=query?'符合的客戶':'我的近期來客';
+ $('#returnMatches').innerHTML='<p class="hint">'+title+' ・ '+rows.length+' 組</p>'+
+  (shown.map(p=>{
+   const info=[last4(p),full(p)||p.賞屋戶別,p.訪客日期===today()?'今天已到場':p.訪客日期&&'上次 '+md(p.訪客日期)].filter(Boolean).join(' ・ ');
+   return '<button type="button" class="returnRow" data-do="revisit" data-id="'+e(p.personId)+'"><span><b>'+e(p.姓名)+'</b><small>'+e(info)+'</small></span>'+ico('arrow')+'</button>';
+  }).join('')||empty(query?'找不到符合的舊客戶，請核對姓名或電話。':'目前沒有可登記回籠的客戶。'))+
+  (shown.length<rows.length?button('顯示全部','allReturns','','plain fill'):'')+
+  '<p class="hint">只列出你接待過的未成交客戶。首次預約請從今日清單帶入接待。</p>';
 }
 function arriveClient(p){
  if(p?.prospect&&!openAppts(p).some(x=>x.預約日期<=today()))throw Error('尚未到預約日，請先調整預約日期。');
@@ -1058,6 +1084,7 @@ document.addEventListener('input',ev=>{
  const t=ev.target;
  if(t.closest('.bu-money'))buTotal();if(t.id==='search'){search=t.value;teamLimit=30;searchList()}
  if(t.id==='universal')renderSearch(t.value);
+ if(t.id==='returnQuery')listReturns();
  if(t.id==='lookupInput'){lookup.query=t.value;renderLookup()}
  if(t.closest('form.intake'))inputIntake(t);
 });
@@ -1101,6 +1128,8 @@ async function doAction(b){
  case 'when':if(!$('#when').disabled)$('#when').value=day(+id);break;
  case 'book':book(p);break;
  case 'arrival':{const a=db.appointments.find(a=>a.id===id&&visible(a));arrival(client(a.personId),a);break}
+ case 'pickReturn':return pickReturn();
+ case 'allReturns':return listReturns(true);
  case 'revisit':return arriveClient(p);
  case 'stage':return openOriginal('tasks',id);
  case 'repair':case 'repairNew':return openOriginal('maintenance');
