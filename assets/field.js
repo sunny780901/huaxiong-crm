@@ -158,6 +158,7 @@ function mutation(n){
  throw Error('資料沒有變更。')
 }
 function visitFields(v){const row=Object.fromEntries('姓名 電話 來源管道 居住行政區 年齡區間 職業 需求房型 賞屋戶別 樓層 客戶磨點 下次追蹤日'.split(' ').map(k=>[k,v[k]??'']));
+ for(const key of ['購屋預算','再訪計畫'])if(v[key]!==undefined)row[key]=v[key];
  if(v.購屋動機!==undefined&&(!v.購屋動機||motives.includes(v.購屋動機)))row.購屋動機=v.購屋動機;
  return row;
 }
@@ -350,7 +351,7 @@ function teamDetail(id){
  if(!canTeam())return fail('團隊權限已改變，請重新登入。');
  const p=teamRows().find(v=>String(v.id)===id);
  if(!p)return fail('找不到原來的紀錄，請更新全組名單。');
- const fields=[['接待人員',p.接待人員||'未指定'],['來訪日期',p.訪客日期],['電話',p.電話],['來訪類別',p.訪客類別],['成交狀態',p.成交狀態],['成交戶別',p.成交戶別],['車位',p.車位編號],['賞屋戶別',full(p)||p.賞屋戶別],['需求房型',p.需求房型],['購屋預算',p.購屋預算],['居住區域',p.居住行政區],['年齡',p.年齡區間],['職業',p.職業],['媒體來源',p.來源管道],['購屋動機',p.購屋動機],['客戶磨點',p.客戶磨點],['接待補充',p.接待補充],['下次追蹤',p.下次追蹤日||p.再訪計畫]];
+ const fields=[['接待人員',p.接待人員||'未指定'],['來訪日期',p.訪客日期],['電話',p.電話],['來訪類別',p.訪客類別],['成交狀態',p.成交狀態],['成交戶別',p.成交戶別],['車位',p.車位編號],['賞屋戶別',full(p)||p.賞屋戶別],['需求房型',p.需求房型],['購屋預算',p.購屋預算],['居住區域',p.居住行政區],['年齡',p.年齡區間],['職業',p.職業],['媒體來源',p.來源管道],['購屋動機',p.購屋動機],['客戶磨點',p.客戶磨點],['接待補充',p.接待補充],['再訪計畫',p.再訪計畫],['下次追蹤',p.下次追蹤日]];
  const body=fields.filter(([,v])=>String(v??'').trim()).map(([label,v])=>'<div><dt>'+e(label)+'</dt><dd>'+e(v)+'</dd></div>').join('');
  const owned=records().find(r=>!r.prospect&&String(r.id)===id);
  dialog('全組來訪 ・ '+(p.姓名||'未填稱呼'),'<div class="stack"><dl class="hx-facts">'+body+'</dl>'+(owned?button('開啟我的客戶卡','person',owned.personId,'primary','users'):'')+'<p class="hint">全組查詢只供查看。需要管理其他人的接待紀錄，請由全組客戶上方的「團隊總覽」進入。</p></div>');
@@ -564,11 +565,11 @@ function history(p){
 function card(p){
  const id=p.personId,t=activeTasks().find(t=>t.personId===id),events=history(p);
  const due=records().find(r=>r.personId===id&&!r.prospect&&missing(r).length);
- const facts=[p.購屋動機,p.需求房型,p.購屋預算&&'預算 '+p.購屋預算+' 萬',p.來源管道].filter(Boolean);
+ const facts=[p.購屋動機,p.需求房型,p.購屋預算&&'預算 '+p.購屋預算+(/^[\d,.]+$/.test(p.購屋預算)?' 萬':''),p.來源管道].filter(Boolean);
  const room=p.成交戶別||full(p)||(p.賞屋戶別?p.賞屋戶別+' ・ 樓層待確認':'未指定');
  return `<section class="panel person pad stack"><div class="spread"><p class="kicker">客戶卡 ・ ${e(p.接待人員)}</p>${statusTag(p)}</div>
  <div class="row gap"><span class="av">${e(p.姓名[0])}</span><div><h2>${e(p.姓名)}</h2><p class="hint">${e(facts.join(' ・ '))}</p>${p.電話?'<p class="hint">'+e(p.電話)+'</p>':''}</div></div>
- ${summary((formal(p)?'成交戶別':p.prospect?'意向戶別':'上次看房')+'　'+room,p.客戶磨點||p.再訪計畫||'可補充客戶最在意的條件。')}
+ ${summary((formal(p)?'成交戶別':p.prospect?'意向戶別':'上次看房')+'　'+room,[p.客戶磨點,p.再訪計畫&&'再訪計畫 ・ '+p.再訪計畫].filter(Boolean).join(' ／ ')||'可補充客戶最在意的條件。')}
  ${p.下次追蹤日&&!formal(p)?'<div class="small '+(p.下次追蹤日<today()?'rust':'blue')+'">下次追蹤　'+e(p.下次追蹤日)+'</div>':''}
  ${due?button('補齊 '+md(due.訪客日期)+' 資料 ・ '+missing(due).length+' 欄','fill',due.id,'','pen'):''}
  ${formal(p)&&!t&&p.已刪進度?.length&&HXDeals.keys(p.成交戶別,false).every(k=>p.已刪進度.includes(k))?'<p class="hint">進度已刪除，成交紀錄保留。</p>':(formal(p)||t)&&rights.tasks?button('已購進度','buPerson',id,'primary','clipboard'):'<div class="pair">'+button('查房車','match',id,'','room')+(p.prospect?button('預約清單','old','appointments','primary','cal'):button('記回訪','follow',id,'primary','phone'))+'</div>'}
@@ -586,6 +587,37 @@ function follow(p){
  const dates=[[1,'明天'],[3,'三天後'],[7,'一週後']].map(([n,t])=>button(t,'when',n,'tight')).join('');
  dialog('記回訪 ・ '+p.姓名,form('follow',p.personId,select('本次結果','result',opt(['已聯繫','未接通','等家人討論','想約再訪','暫停追蹤']))+textArea('談話重點','note','','maxlength="320" placeholder="例如，同樓層雙車位，週末再約"')+'<div class="row wrap">'+dates+'</div>'+field('下次追蹤日','when',day(1),'type="date" min="'+day(1)+'" required')+'<small>只有選擇「暫停追蹤」才會取消下一次提醒。</small>','儲存回訪'));
 }
+function planFields(budget='',plan=''){
+ return '<div class="pair visitPlans">'+field('購屋預算','budget',budget,'maxlength="80" placeholder="例 1200 萬"')+field('再訪計畫','plan',plan,'maxlength="320" placeholder="例 週六帶家人來"')+'</div>';
+}
+function ageJob(age,job){
+ return select('年齡區間','age',choose([['','待確認'],...ages.map(x=>[x,x])],age))+select('職業','job',choose([['','待確認'],...jobs.map(x=>[x,x])],job));
+}
+const reportInputs={source:'來源管道',area:'居住行政區',age:'年齡區間',job:'職業',layout:'需求房型',room:'賞屋戶別'};
+function updateReport(f){
+ const status=f.querySelector('.reportStatus');
+ if(!status)return;
+ const v={id:'draft',案場:'華雄天地',訪客日期:today(),接待人員:mine(),訪客類別:f.elements.visitKind?.value||'回籠',樓層:floorString(f.elements.floor.value)};
+ for(const [name,key] of Object.entries(reportInputs))v[key]=f.elements[name].value;
+ const gaps=missing(v);
+ for(const [name,key] of Object.entries(reportInputs)){
+  f.elements[name].labels[0].classList.toggle('reportGap',gaps.includes(key));
+ }
+ const checks=gaps.filter(k=>k.startsWith('戶別與'));
+ const count=gaps.length-checks.length;
+ const message=[count?'日報必填還缺 '+count+' 項':'',...checks.map(x=>'請核對'+x),gaps.length?'可先儲存':'日報必填欄位已齊'].filter(Boolean).join(' ・ ');
+ status.classList.toggle('ready',!gaps.length);
+ if(status.textContent!==message)status.textContent=message;
+}
+function reportNotice(f){
+ const status=document.createElement('div');
+ status.className='reportStatus';
+ status.setAttribute('role','status');
+ (f.querySelector('.sourceLine')||f.elements.source.closest('.pair')).before(status);
+ f.addEventListener('input',()=>updateReport(f));
+ f.addEventListener('change',()=>updateReport(f));
+ updateReport(f);
+}
 function arrival(p,a,fromIntake=false){
  if(!p)throw Error('先到原預約頁核對客戶。');
  const homesList=['',...Object.keys(roomClasses)];
@@ -593,7 +625,8 @@ function arrival(p,a,fromIntake=false){
  const inline=fromIntake&&!p.prospect;
  const intro=inline?'<div class="spread returnPerson"><div><b>'+e(p.姓名)+'</b><small>'+e([last4(p),today()].filter(Boolean).join(' ・ '))+'</small></div>'+button('重選客戶','pickReturn','','tight')+'</div>':summary('沿用原客戶資料',kind+'以到場日計一次，不會覆蓋上次接待。');
  dialog(inline?'來客登記':'確認'+kind+' ・ '+p.姓名,form(a?'arrival':'revisit',a?.id||p.personId,intro+
- motiveField()+'<div class="pair">'+select('媒體來源','source',opt(sources,p.來源管道||'待確認'))+select('地區','area',opt(visitAreas,p.居住行政區||'待確認'))+'</div><div class="pair">'+select('賞屋戶別','room',opt(homesList,p.賞屋戶別))+field('樓層（可後補）','floor',p.樓層||'','maxlength="4" placeholder="12F"')+'</div><div class="pair">'+select('需求房型','layout',opt(['','2房','3房','4房','5房'],p.需求房型))+field('下次追蹤','when',day(3),'type="date" min="'+today()+'"')+'</div>'+textArea('本次關注重點','focus',p.客戶磨點||'','maxlength="250"'),'確認到場 ・ '+kind),inline);
+ motiveField()+'<div class="pair">'+select('媒體來源','source',opt(sources,p.來源管道||'待確認'))+select('地區','area',opt(visitAreas,p.居住行政區||'待確認'))+'</div><div class="pair">'+ageJob(p.年齡區間,p.職業)+'</div>'+planFields(p.購屋預算??'')+'<div class="pair">'+select('賞屋戶別','room',opt(homesList,p.賞屋戶別))+field('樓層（可後補）','floor',p.樓層||'','maxlength="4" placeholder="12F"')+'</div><div class="pair">'+select('需求房型','layout',opt(['','2房','3房','4房','5房'],p.需求房型))+field('下次追蹤','when',day(3),'type="date" min="'+today()+'"')+'</div>'+textArea('本次關注重點','focus',p.客戶磨點||'','maxlength="250"'),'確認到場 ・ '+kind),inline);
+ reportNotice($('#modal form'));
 }
 function book(p){
  dialog('預約帶看 ・ '+p.姓名,form('book',p.personId,field('日期','date',day(1),'required type="date" min="'+today()+'"')+field('時間','time','14:00','required type="time"')+'<small>如與已有預約重疊，請改選時間。此動作不會自動通知客戶。</small>','新增預約'));
@@ -875,7 +908,7 @@ function persistIntake(f){
 const entryChips=(name,items,selected)=>'<div class="chips" data-name="'+name+'">'+items.map(([v,t])=>chip(t,'chip',v,v===selected)).join('')+'</div>';
 function setChip(b){
  const f=b.closest('form'),name=b.closest('[data-name]').dataset.name;
- const t=f.elements[name];t.value=b.dataset.id;if(f.dataset.save==='call')t.dispatchEvent(new Event('input',{bubbles:true}));else inputIntake(t)
+ const t=f.elements[name];t.value=b.dataset.id;if(f.dataset.save==='call')t.dispatchEvent(new Event('input',{bubbles:true}));else{inputIntake(t);updateReport(f)}
 }
 function inputIntake(t){
  const f=t.closest('form'),name=t.name;
@@ -982,7 +1015,8 @@ function useExisting(id,b){
   arriveClient(p,k==='intake');
   const target=$('#modal form');
   if(!target)return;
-  for(const key of ['room','floor','layout','focus','when','area','source','motive'])if(v[key]&&v[key]!=='待確認')target.elements[key].value=v[key]
+  for(const key of ['room','floor','layout','focus','when','area','source','motive','age','job','budget','plan'])if(v[key]&&v[key]!=='待確認')target.elements[key].value=v[key];
+  updateReport(target);
  }
  const target=$('#modal form');if(target)target.dataset.fromDraft=k;
 }
@@ -1000,20 +1034,28 @@ function intake(kind='intake',id='',unit='',requested=''){
  <div class="sourceLine">${reserve?select('客戶來源','source',opt(sources,source)):'<div class="pair">'+select('客戶來源','source',opt(sources,source))+motiveField(v.motive??r?.購屋動機??'')+'</div>'}${entryChips('source',['FB','POP','591','介紹','路過'].map(k=>[k,k]),source)}</div>
  <div class="tri">${select('需求房型','layout',choose([['','待確認'],...['2房','3房','4房','5房'].map(k=>[k,k])],layout))}${select('賞屋戶別','room',choose([['','未指定'],...Object.keys(roomClasses).map(k=>[k,k])],room))}${field('樓層','floor',u?.floor||v.floor||r?.樓層||'','inputmode="numeric" maxlength="4" placeholder="例 12"')}</div>
  <small class="roomHint"></small>
+ ${reserve?'':planFields(v.budget??r?.購屋預算??'',v.plan??r?.再訪計畫??'')}
  ${field('需求或備註','focus',v.focus??r?.客戶磨點??'','maxlength="320" placeholder="例如 週末帶家人看三房"')}
  ${!reserve?'<div class="sourceLine">'+field('下次追蹤','when',when,'type="date"')+entryChips('when',[[day(1),'明天'],[day(3),'三天後'],[day(7),'一週後'],['','未定']],when)+'</div>':''}
  <details ${isFill||v.age||v.job||v.area&&v.area!=='待確認'?'open':''}><summary>地區、年齡、職業${isFill?'':'（可後補）'}</summary><div class="tri">
- ${select('居住行政區','area',opt(visitAreas,v.area||r?.居住行政區||'待確認'))}${select('年齡區間','age',choose([['','待確認'],...ages.map(x=>[x,x])],v.age||r?.年齡區間))}${select('職業','job',choose([['','待確認'],...jobs.map(x=>[x,x])],v.job||r?.職業))}</div></details>
+ ${select('居住行政區','area',opt(visitAreas,v.area||r?.居住行政區||'待確認'))}${ageJob(v.age||r?.年齡區間,v.job||r?.職業)}</div></details>
  <div class="entryTop">${isFill?'<small>只更正本次來訪，保留其他紀錄。</small>':'<small class="draftMsg">'+(prev?'已接續此分頁草稿':reserve?'預約不列入來人。':'只填稱呼也能先存，稍後可從待補資料繼續。')+'</small>'+button('清空草稿','discard','','plain tight')}</div>`;
  dialog(isFill?'補正來訪資料':reserve?'預約賞屋':'來客登記',form(kind,id,main,isFill?'儲存這筆來訪':reserve?'建立預約':'儲存來客').replace('class="stack"','class="stack intake" autocomplete="off"'),true);
  const f=$('form.intake');showDuplicates(f);
+ if(!reserve){
+  const demographics=f.elements.age.closest('details'),grid=f.elements.room.closest('.tri');
+  grid.prepend(...demographics.querySelector('.tri').children);
+  grid.classList.add('visitGrid');
+  demographics.remove();
+  reportNotice(f);
+ }
  if(!isFill)f.querySelector('[data-do="discard"]').hidden=!prev;
  if(!reserve&&!isFill){
-  const start=f.querySelector('.tri'),end=f.querySelector('.draftMsg').parentElement;
+  const start=f.elements.focus.parentElement,end=f.querySelector('.draftMsg').parentElement;
   const extra=document.createElement('details');
-  extra.className='paperExtras'; extra.innerHTML='<summary>房型、戶別與追蹤資料</summary><div class="stack"></div>';
+  extra.className='paperExtras'; extra.innerHTML='<summary>需求備註與下次追蹤</summary><div class="stack"></div>';
   start.before(extra);while(extra.nextElementSibling!==end)extra.lastElementChild.append(extra.nextElementSibling);
-  extra.open=!!(unit||prev);
+  extra.open=true;
   f.addEventListener('invalid',ev=>{for(let x=ev.target.parentElement;x&&x!==f;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true},true);
   updateVisitKind(f);
   if(requested)persistIntake(f);
@@ -1038,6 +1080,8 @@ async function saveIntake(f,v){
  const pid=r?.personId||uid();
  const fields={姓名:v.who.trim(),電話:v.tel.trim(),來源管道:v.source,居住行政區:v.area,年齡區間:v.age,職業:v.job,需求房型:v.layout,賞屋戶別:v.room,樓層:floor,客戶磨點:v.focus.trim(),下次追蹤日:v.when||''};
  if(!reserve){
+  fields.購屋預算=v.budget.trim();
+  fields.再訪計畫=v.plan.trim();
   if(v.motive&&!motives.includes(v.motive))throw Error('請重新選擇購屋動機。');
   if(!fill||v.motive||!r.購屋動機||motives.includes(r.購屋動機))fields.購屋動機=v.motive||'';
  }
@@ -1155,7 +1199,7 @@ async function submitTrial(form,v){
   if(floor&&(!v.room||!/^\d{1,2}F$/.test(floor)))throw Error("請核對戶別與樓層。");
   if(floor&&homes.size&&!homes.has(v.room+'-'+floor))throw Error('樓層與戶別不符，請核對或留空。');
   if(records().some(x=>x.personId===person.personId&&x.訪客日期===today())&&!confirm('今天已有來訪，確認為另一次到場嗎？'))return;
-  const edits={購屋動機:v.motive||'',賞屋戶別:v.room,樓層:floor,居住行政區:v.area,來源管道:v.source,需求房型:v.layout,客戶磨點:v.focus.trim(),下次追蹤日:v.when,停追:false};
+  const edits={購屋預算:v.budget.trim(),再訪計畫:v.plan.trim(),年齡區間:v.age,職業:v.job,購屋動機:v.motive||'',賞屋戶別:v.room,樓層:floor,居住行政區:v.area,來源管道:v.source,需求房型:v.layout,客戶磨點:v.focus.trim(),下次追蹤日:v.when,停追:false};
   const r=await commit(d=>nextVisit(d,person,ap?d.appointments.find(x=>x.id===id):null,edits),'確認到場');
   if(form.dataset.fromDraft)dropDraft(form.dataset.fromDraft);
   current=r.personId;rv=today();return finish(r.姓名+' ・ '+r.訪客類別+'已列入今日來訪。')

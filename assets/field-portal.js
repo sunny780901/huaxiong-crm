@@ -17,7 +17,7 @@ window.hxPortal=(()=>{
   const staff=normalizeReceptionStaffName(currentUser.name);
   if(row.訪客日期!==date||normalizeReceptionStaffName(row.接待人員)!==staff||!row.姓名?.trim())
    throw Object.assign(Error('請核對日期、姓名與接待人員。'),{code:'VALIDATION_ERROR'});
-  const fields=Object.fromEntries('姓名 電話 來源管道 居住行政區 年齡區間 職業 購屋動機 需求房型 賞屋戶別 樓層 客戶磨點 下次追蹤日'.split(' ').map(k=>[k,row[k]??'']));
+  const fields=Object.fromEntries('姓名 電話 來源管道 居住行政區 年齡區間 職業 購屋動機 購屋預算 再訪計畫 需求房型 賞屋戶別 樓層 客戶磨點 下次追蹤日'.split(' ').map(k=>[k,row[k]??'']));
   const failure={};
   const res=await apiPost('addCustomer',{...fields,案場:'華雄天地',訪客日期:date,接待人員:staff,訪客類別:'回籠',成交狀態:'未成交'},null,true,failure);
   if(!available())throw Error('請重新登入後核對日報。');
@@ -228,7 +228,7 @@ window.hxPortal=(()=>{
     clearEntry();show();
    }catch(err){entryFailure(id,err)}
   };
-  frame.onerror=()=>entryFailure(id);frame.src='assets/field.html?v=20261220-6';document.body.append(frame);
+  frame.onerror=()=>entryFailure(id);frame.src='assets/field.html?v=20261220-7';document.body.append(frame);
  }
  let reportSequence=0,reportKey='';
  function maySeeTotals(){

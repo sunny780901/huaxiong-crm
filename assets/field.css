@@ -250,3 +250,10 @@ body:before,body:after{display:none}
 .returnPerson small{display:block;margin-top:3px;color:#466580}
 .returnPerson .btn{flex:none}
 @media(max-width:360px){.person .subactions .btn{padding-inline:4px}}
+
+#modal .dlg form .tri.visitGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:560px){#modal .dlg form .tri.visitGrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+#modal .reportStatus{padding:8px 11px;border-radius:10px;font-size:14px;font-weight:600;color:#844510;background:#fff4dd}
+#modal .reportStatus.ready{color:#00685d;background:#e4f7f1}
+#modal label.reportGap::after{content:'待補';margin-inline-start:5px;color:#90500c;font-weight:500;font-size:12px;white-space:nowrap}
+#modal .visitGrid + .roomHint:empty{display:none}
