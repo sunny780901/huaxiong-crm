@@ -83,6 +83,21 @@ function nextVisit(d,p,a,edits){
 
 const rights=first.modules,mine=()=>first.staff,visible=r=>!!r&&(r.接待人員||r.負責人||r.建立者姓名)===mine();
 let db=first,STOCK=first.inventory||{units:[],parking:[],warning:'房車查詢未開放。'},MAPDATA,refreshing=false,writing=false,unsure=null,connected=true,renews=false,lastAt=Date.now();
+// 只有收到伺服器確認的新增紀錄能先呈現。下一筆送出前先等完整同步。
+let postSaveSync=null;
+function syncConfirmedRow(table,row){
+ db[table]=[...db[table],row];
+ postSaveSync=Promise.resolve().then(async()=>{
+  try{
+   const state=await port.send('fieldRead');
+   if(!state[table]?.some(x=>x.id===row.id))throw Error('尚未讀回新增紀錄');
+   take(state);lastAt=Date.now();connected=true;renews=false;
+   if(!writing&&port.active()&&!$('#modal').open&&!$('#hxPriceProjection')&&!$('#universal')?.value&&!document.activeElement?.matches('input,select,textarea')&&!dailyTeam)draw();
+  }catch{
+   offline();notice('已儲存，清單同步未完成，請按更新，勿重送。');
+  }finally{postSaveSync=null;badConnection()}
+ });
+}
 let lastSaved='';
 const logs=[];
 function take(s){
@@ -108,6 +123,7 @@ function badConnection(){
  bar.hidden=!bar.textContent;
 }
 async function refresh(force=false,silent=false){
+ if(postSaveSync)return postSaveSync;
  if(writing||refreshing||!port.active()||document.hidden)return;
  if(!force&&(Date.now()-lastAt<45000||$('#modal').open||$('#hxPriceProjection')))return;
  refreshing=true;
@@ -171,6 +187,18 @@ async function commit(fn,summary){
  if(!saved.ok||saved.request!==cmd.request){unsure=cmd.request;badConnection();throw Error(reviewMessage(unsure))}
  lastSaved=cmd.kind==='new'?saved.id:cmd.kind==='appointment'?(cmd.person||'prospect-'+saved.id):'';
  logs.unshift({time:now(),summary,person:mine()});
+ // 編輯、預約、轉客等跨表動作仍等待完整資料。單筆新增使用伺服器正式編號。
+ if(saved.id&&!saved.existing){
+  if(cmd.kind==='new'||(cmd.kind==='arrival'&&!cmd.appt)){
+   const row={...result,id:saved.id,personId:cmd.kind==='new'?saved.id:result.personId};
+   syncConfirmedRow('customers',row);
+   return row;
+  }
+  if(cmd.kind==='call'&&!cmd.call){
+   const row=n.calls.find(c=>c.id===attemptId);
+   if(row){syncConfirmedRow('calls',{...row,id:saved.id});return result}
+  }
+ }
  try{take(await port.send('fieldRead'));lastAt=Date.now();connected=true;renews=false}
  catch{offline();badConnection();notice('伺服器已確認儲存，請更新清單。')}
  if(result?.personId&&!client(result.personId)&&saved.id)result.personId=db.customers.find(p=>p.id===saved.id)?.personId||saved.id;
@@ -900,9 +928,9 @@ async function registerReturn(fields){
   unsure='回籠登記';badConnection();throw Error(reviewMessage(unsure));
  }
  logs.unshift({time:now(),summary:'回籠登記',person:mine()});
- try{take(await port.send('fieldRead'));lastAt=Date.now();connected=true;renews=false}
- catch{offline();badConnection()}
- return {...saved,personId:saved.id};
+ const row={...saved,personId:saved.id,接待人員:mine()};
+ syncConfirmedRow('customers',row);
+ return row;
 }
 function pickReturn(query=''){
  dialog('選擇舊客戶','<div class="stack">'+'<div class="search">'+ico('search')+
@@ -1128,7 +1156,13 @@ document.addEventListener('submit',async ev=>{
  const values=Object.fromEntries(new FormData(form));writing=true;
  const controls=[...form.querySelectorAll('button,input,textarea,select')].filter(x=>!x.disabled);
  controls.forEach(x=>x.disabled=true);form.setAttribute('aria-busy','true');
- try{await submitTrial(form,values)}catch(err){fail(err.message)}
+ try{
+  if(postSaveSync){
+   await postSaveSync;
+   if(!connected||renews)throw Error('上一筆已儲存，請更新清單後再送出本筆。');
+  }
+  await submitTrial(form,values)
+ }catch(err){fail(err.message)}
  finally{controls.forEach(x=>x.disabled=false);writing=false;form.removeAttribute('aria-busy');badConnection()}
 });
 document.addEventListener('input',ev=>{

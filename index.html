@@ -10,11 +10,6 @@
     <link rel="stylesheet" href="assets/crm.css">
     <!-- FontAwesome CDN -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- Chart.js CDN -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
-    <!-- PDF export -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <!-- LINE LIFF SDK -->
     <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/versions/2.31.1/sdk.js"></script>
     <style>
@@ -295,7 +290,7 @@
 <link rel="stylesheet" href="assets/suite.css?v=20261212-8">
 <script src="assets/deals.js?v=20261212-8"></script>
     <script src="assets/suite.js?v=20261212-7"></script>
-<script src="assets/field-portal.js?v=20261220-4"></script>
+<script src="assets/field-portal.js?v=20261220-5"></script>
 </head>
 <body id="hx-app" class="min-h-screen flex flex-col">
 
@@ -1266,6 +1261,28 @@
                 { item: '家電', price: 6, note: '內含：LG-13公斤滾筒洗衣機（蒸洗脫烘）、LG-525公升智慧變頻雙門冰箱。' }
             ])
         });
+        // 不在登入時下載圖表、維修單匯出元件。只載入原本固定版本，併發使用者共用一次請求。
+        const crmToolUrls = Object.freeze({"chart": "https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js", "canvas": "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js", "pdf": "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"});
+        const crmToolLoads = new Map();
+        let chartSequence = 0;
+        function loadCrmTool(key) {
+            if (!Object.hasOwn(crmToolUrls, key)) throw new Error('不支援的元件');
+            if (crmToolLoads.has(key)) return crmToolLoads.get(key);
+            const request = new Promise((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = crmToolUrls[key];
+                script.onload = () => resolve();
+                script.onerror = () => {
+                    crmToolLoads.delete(key);
+                    script.remove();
+                    reject(new Error('元件載入失敗，請確認網路後再試。'));
+                };
+                document.head.appendChild(script);
+            });
+            crmToolLoads.set(key, request);
+            return request;
+        }
+
         const reportCharts = { source: null, area: null, room: null };
         const LEAVE_TYPES = ['休假', '病假', '事假', '特休'];
         // 下訂＝成交：只有日期與金額（預設 10 萬），不需時間；舊客戶下訂留白不擋後續流程。
@@ -3093,6 +3110,7 @@
             });
             if (button) { button.disabled = true; button.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i>產生中'; }
             try {
+                await Promise.all([window.html2canvas || loadCrmTool('canvas'), window.jspdf?.jsPDF || loadCrmTool('pdf')]);
                 if (!window.html2canvas || !window.jspdf?.jsPDF) throw new Error('PDF 元件尚未載入，請重新開啟 CRM 後再試。');
                 showCrmModal('PDF 報告產生中', '<div class="py-8 text-center text-sm text-gray-500"><i class="fas fa-spinner fa-spin mr-2 text-gold-600"></i>正在整理維修資料與照片…</div>', '售後維修通報');
                 const refs = parsePhotoRefs(row);
@@ -3667,6 +3685,8 @@
         }
 
         function renderSalesReports() {
+            const reportView = document.getElementById('view-reports');
+            if (reportView?.classList.contains('hidden')) return;
             const periodInput = document.getElementById('report-anchor-date');
             if (!periodInput) return;
             if (!periodInput.value) periodInput.value = formatDateKey(new Date());
@@ -3694,12 +3714,24 @@
 
             renderSalesStaffStats(visitRows, dealRows);
             loadReportHeatmaps(startKey, endKey);
-            renderReportChart('source', 'report-source-chart', 'report-source-empty', countReportDimension(visitRows, ['來源管道', '媒體來源']), 'doughnut');
-            renderReportChart('area', 'report-area-chart', 'report-area-empty', countReportDimension(visitRows, ['居住行政區', '居住區域']), 'bar');
-            renderReportChart('room', 'report-room-chart', 'report-room-empty', countReportDimension(visitRows, ['需求房型']), 'bar');
-            renderReportChart('occupation', 'report-occupation-chart', 'report-occupation-empty', countReportDimension(visitRows, ['職業']), 'bar');
-            renderReportChart('age', 'report-age-chart', 'report-age-empty', countReportDimension(visitRows, ['年齡區間']), 'bar');
-            renderReportChart('building', 'report-building-chart', 'report-building-empty', countReportDimension(visitRows, ['賞屋戶別']), 'bar');
+            const request = ++chartSequence;
+            const drawCharts = () => {
+                if (request !== chartSequence || reportView?.classList.contains('hidden') || !currentUser.permissions.viewReports) return;
+                renderReportChart('source', 'report-source-chart', 'report-source-empty', countReportDimension(visitRows, ['來源管道', '媒體來源']), 'doughnut');
+                renderReportChart('area', 'report-area-chart', 'report-area-empty', countReportDimension(visitRows, ['居住行政區', '居住區域']), 'bar');
+                renderReportChart('room', 'report-room-chart', 'report-room-empty', countReportDimension(visitRows, ['需求房型']), 'bar');
+                renderReportChart('occupation', 'report-occupation-chart', 'report-occupation-empty', countReportDimension(visitRows, ['職業']), 'bar');
+                renderReportChart('age', 'report-age-chart', 'report-age-empty', countReportDimension(visitRows, ['年齡區間']), 'bar');
+                renderReportChart('building', 'report-building-chart', 'report-building-empty', countReportDimension(visitRows, ['賞屋戶別']), 'bar');
+            };
+            if (typeof Chart !== 'undefined') drawCharts();
+            else loadCrmTool('chart').then(drawCharts).catch(() => {
+                if (request !== chartSequence) return;
+                for (const el of reportView.querySelectorAll('[id$="-empty"]')) {
+                    el.textContent = '圖表載入失敗，請重新開啟報表。';
+                    el.classList.remove('hidden');
+                }
+            });
         }
 
         function renderReportChart(key, canvasId, emptyId, counts, type) {

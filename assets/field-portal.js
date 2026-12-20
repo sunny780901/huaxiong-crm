@@ -215,17 +215,20 @@ window.hxPortal=(()=>{
   const id=++attempt;
   entryStatus(id);
   frame=document.createElement('iframe');frame.title='華雄天地現場工作台';frame.id='hx-frame';frame.hidden=true;
+  // 已通過登入及權限檢查。讓接待資料和工作台檔案同時載入，僅交給原登入身分。
+  const initialRead=send('fieldRead').then(value=>({value}),error=>({error}));
   frame.onload=async()=>{
    if(id!==attempt||!available())return;
    try{
     if(!frame.contentWindow.hxOpen)return entryFailure(id);
-    const first=await send('fieldRead');
+    const {value:first,error}=await initialRead;
+    if(error)throw error;
     if(id!==attempt||!available())return;
     frame.contentWindow.hxOpen(first,{send,addReturn,purchases,legacy,manager:isManager(),canTeam:teamAllowed,team:teamSource,updateTeam,logout:()=>logoutCRM(),active:()=>!!frame&&!frame.hidden&&available()});
     clearEntry();show();
    }catch(err){entryFailure(id,err)}
   };
-  frame.onerror=()=>entryFailure(id);frame.src='assets/field.html?v=20261220-4';document.body.append(frame);
+  frame.onerror=()=>entryFailure(id);frame.src='assets/field.html?v=20261220-5';document.body.append(frame);
  }
  let reportSequence=0,reportKey='';
  function maySeeTotals(){
