@@ -257,3 +257,18 @@ body:before,body:after{display:none}
 #modal .reportStatus.ready{color:#00685d;background:#e4f7f1}
 #modal label.reportGap::after{content:'待補';margin-inline-start:5px;color:#90500c;font-weight:500;font-size:12px;white-space:nowrap}
 #modal .visitGrid + .roomHint:empty{display:none}
+
+.saleOverview{padding:14px 18px;background:linear-gradient(112deg,#fff 10%,#f1f8ff);font-variant-numeric:tabular-nums}
+.saleOverview .spread{margin-bottom:8px;flex-wrap:wrap;gap:4px}
+.saleOverview h2{margin:0;font-size:18px}
+.saleOverview small{font-size:13px;color:var(--muted)}
+.saleOverview>small{display:block;margin-top:7px}
+.saleLine{display:grid;grid-template-columns:1.2fr 1fr 1fr;align-items:center;gap:5px;padding:6px 12px;border-top:1px solid #e1ebf4;font-size:15px;font-weight:600}
+.saleLine span+span{text-align:right;white-space:nowrap;font-weight:500}
+.saleLine b{font-size:22px;line-height:1.2}
+.saleLine.sold b{color:var(--blue)}
+.saleLine.free{background:#e1f5f1;border-radius:10px;color:var(--jade);border:none}
+.saleLine.free:has(.saleWait){background:#fff4de;color:#824709}
+.saleWait{grid-column:2/-1;text-align:right;font-size:15px}
+@media(max-width:380px){.saleOverview{padding:12px}.saleLine{padding-inline:8px;font-size:14px}.saleLine b{font-size:20px}}
+@media(min-width:760px){.saleOverview{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 12px}.saleOverview>.spread,.saleOverview>small{grid-column:1/-1;margin:0}.saleLine{grid-template-columns:1fr 1fr;border:none;background:#edf5fc;border-radius:10px;padding:10px 16px}.saleLine span:first-child{grid-column:1/-1}.saleLine span+span,.saleWait{text-align:left}.saleWait{grid-column:1/-1}.saleOverview>small{margin-top:4px}}

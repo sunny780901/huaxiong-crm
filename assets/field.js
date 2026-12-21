@@ -856,9 +856,34 @@ function gotoLookup(raw){
  lookup.query=parts.length>1?parts.slice(1).join('|'):['housing','parking'].includes(raw)?'':raw;
  draw();window.scrollTo(0,0)
 }
+// 全案以銷控唯一戶別、樓層車號計數，不跟著清單篩選或客戶筆數變動。
+function stockSummary(){
+ const title='<h2>全案售況</h2>';
+ const states=['sold','available','reserved','closed','pending'];
+ if(unitRows.length!==272||carRows.length!==335||unitRows.length!==STOCK.units.length||carRows.length!==STOCK.parking.length||
+    ![...unitRows,...carRows].every(x=>states.includes(x.status))){
+  return '<section class="panel pad">'+title+'<p>房車資料不完整，請更新後核對。</p></section>';
+ }
+ const sales=rows=>{
+  let sold=0,free=0;
+  for(const r of rows){
+   if(r.status==='sold'||(r.isCar?soldPark(r.key):isSold(r.key)))sold++;
+   else if(r.status==='available')free++;
+  }
+  return {sold,left:rows.length-sold,free};
+ };
+ const units=sales(unitRows),cars=sales(carRows);
+ const uncertain=!connected||renews||STOCK.stale||STOCK.warning||!STOCK.stamp;
+ const line=(label,key)=>'<div class="saleLine '+key+'"><span>'+label+'</span>'+
+  (key==='free'&&uncertain?'<strong class="saleWait">待核對</strong>':'<span><b>'+units[key]+'</b> 戶</span><span><b>'+cars[key]+'</b> 車</span>')+'</div>';
+ return '<section class="panel saleOverview" aria-label="全案售況"><div class="spread">'+title+
+  '<small>共 '+unitRows.length+' 戶 ・ '+carRows.length+' 車</small></div>'+
+  line('已售','sold')+line('剩餘未售','left')+line('其中可售','free')+
+  '<small>未售含保留、待核對及未開放。'+(STOCK.stamp?'底表 '+e(STOCK.stamp.slice(0,10)):'')+'</small></section>';
+}
 function lookupPage(){
  const car=lookup.mode==='parking';
- return head('房車查詢',e(stockStamp()),button('價目表','old','price-menu','','doc')+button(car?'開車位圖':'開 3D 棟別圖','model',lookup.mode,'primary','map'))+`<section class="panel pad stack">
+ return head('房車查詢',e(stockStamp()),button('價目表','old','price-menu','','doc')+button(car?'開車位圖':'開 3D 棟別圖','model',lookup.mode,'primary','map'))+stockSummary()+`<section class="panel pad stack">
  <div class="chips">${chip('戶別','lookupTab','housing',!car)}${chip('車位','lookupTab','parking',car)}</div>
  <div class="lookupFields"><div class="search">${ico('search')}<input type="search" id="lookupInput" value="${e(lookup.query)}" placeholder="${car?'查車號、車位規格，例如 B1-229':'查戶別、樓層或坪數，例如 B7-12F'}" aria-label="搜尋房車" autocomplete="off"></div>
  <select aria-label="棟別或地下樓層" id="lookupWing">${choose(car?[['','所有樓層'],['B1F','B1F'],['B2F','B2F'],['B3F','B3F']]:[['','全部棟別'],['A','A 棟'],['B','B 棟']],lookup.wing)}</select>
