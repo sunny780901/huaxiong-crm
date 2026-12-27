@@ -272,3 +272,34 @@ body:before,body:after{display:none}
 .saleWait{grid-column:2/-1;text-align:right;font-size:15px}
 @media(max-width:380px){.saleOverview{padding:12px}.saleLine{padding-inline:8px;font-size:14px}.saleLine b{font-size:20px}}
 @media(min-width:760px){.saleOverview{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 12px}.saleOverview>.spread,.saleOverview>small{grid-column:1/-1;margin:0}.saleLine{grid-template-columns:1fr 1fr;border:none;background:#edf5fc;border-radius:10px;padding:10px 16px}.saleLine span:first-child{grid-column:1/-1}.saleLine span+span,.saleWait{text-align:left}.saleWait{grid-column:1/-1}.saleOverview>small{margin-top:4px}}
+
+/* 港都迎新，圖面限定於原接待橫幅，不占用按鈕空間。 */
+.deskcap.khSeason{background:linear-gradient(110deg,#061a35,#09345a 76%,#134c70)}
+.khSeason>img{display:none}
+.khBanner,.khCity{position:absolute;inset:0;pointer-events:none}
+.khCity{left:auto;display:block;height:100%;width:min(54%,280px)}
+.khCopy{position:absolute;left:35%;top:50%;transform:translateY(-50%);white-space:nowrap}
+.khLabel{display:block;color:#ffdb93;font-size:14px;line-height:1.35;font-weight:650;letter-spacing:.13em}
+.khClock{font-size:13px;line-height:1.3;color:#e6f6ff;font-variant-numeric:tabular-nums}
+.khClock b,.khClock strong{font-family:Arial,sans-serif;font-size:25px;line-height:1.2;color:white;margin-right:2px}
+.khClock strong{font-size:34px;line-height:1;color:#ffdf97}
+.khBanner[data-phase=greet] .khClock{font-size:24px;font-weight:700}
+.khLights{animation:khWindow 3.8s ease-in-out infinite alternate}
+@keyframes khWindow{from{opacity:.42}to{opacity:1}}
+.khBurst{opacity:0;animation:khBloom 1300ms cubic-bezier(.12,.64,.37,1) both}
+@keyframes khBloom{0%{transform:translateY(10px) scale(.04);opacity:0}15%{opacity:1}54%{opacity:.98}100%{transform:translateY(8px) scale(1);opacity:0}}
+@media(max-width:779px){
+ .khSeason h1{clip-path:inset(100%)}
+ .khSeason .deskdate{transform:translateY(-7px)}
+ .khCopy{left:20px;top:auto;transform:none;bottom:9px}
+ .khLabel{font-size:13px;letter-spacing:.12em}
+ .khClock{font-size:12px}
+ .khClock b{font-size:clamp(16px,5.1vw,22px)}
+ .khClock strong{font-size:28px}
+ .khBanner[data-phase=greet] .khClock{font-size:clamp(17px,5vw,22px)}
+}
+@media(max-width:380px){
+ .khSeason .khCopy{left:14px}
+ .khCity{width:51%}
+}
+@media(prefers-reduced-motion:reduce){.khLights,.khBurst{animation:none}.khShow{display:none}}

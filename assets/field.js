@@ -272,6 +272,7 @@ function draw(){
  $('#saveHint').textContent='上次同步 '+db.updated.slice(11,16)+' ・ '+mine();
  if(!client(current))current=clientsList()[0]?.personId||'';
  $('#main').innerHTML=({today:home,clients:people,match:lookupPage,check:reportPage,pending:pendingPage,more:more})[active]();
+ updateHarbour();
  if(active==='check'&&dailyTeam)loadDailyTotals();
  if(active==='clients')searchList();if(active==='match')renderLookup();
 }
@@ -296,16 +297,131 @@ function agenda(){
  }
  return tasks.sort((a,b)=>(a.date+(a.time||'00:00')).localeCompare(b.date+(b.time||'00:00')));
 }
+// 港都迎新。只更新今日頁的橫幅，不重繪接待表單。
+const nyStart=Date.parse('2026-12-27T00:00:00+08:00');
+const nyZero=Date.parse('2027-01-01T00:00:00+08:00');
+const nyEnd=Date.parse('2027-01-02T00:00:00+08:00');
+let nyTimer;
+function deskDay(){
+ const tm=new Date(today()+'T12:00:00Z');
+ return (tm.getUTCMonth()+1)+' 月 '+tm.getUTCDate()+' 日　星期'+'日一二三四五六'[tm.getUTCDay()];
+}
+function harbour(){
+ const rows=(n,render)=>Array.from({length:n},(_,i)=>render(i)).join('');
+ const lights=rows(31,i=>{
+  const x=i*10-3,h=9+(i*19%25);
+  return `<path fill="${i%2?'#12446a':'#0a3051'}" d="M${x} 102v-${h}h9v${h}z"/><path fill="url(#khGlass)" d="M${x+1} 100v-${h-2}h6v${h-2}z"/>`;
+ });
+ const stars=rows(39,i=>`<circle cx="${5+i*47%290}" cy="${4+(i*i*17+i*13)%61}" r="${i%6?.62:1.08}" opacity="${.32+i%4*.16}"/>`);
+ const waves=rows(79,i=>`<path stroke="${['#68dedd','#ffa66b','#a3e7ff','#ffdba0'][i%4]}" opacity="${.15+.11*(i%5)}" d="M${(i*47)%300} ${103+(i*7)%17}h${2+i%12}"/>`);
+ return `<svg aria-hidden="true" class="khCity" viewBox="0 0 300 120" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+ <defs>
+ <linearGradient id="khTower"><stop stop-color="#1d7492"/><stop offset=".47" stop-color="#164368"/><stop offset=".5" stop-color="#0a2340"/><stop offset="1" stop-color="#17607e"/></linearGradient>
+ <linearGradient id="khSea" x2="0" y2="1"><stop stop-color="#206989"/><stop offset="1" stop-color="#081d39"/></linearGradient>
+ <linearGradient id="khDusk" x2="0" y2="1"><stop stop-color="#051831"/><stop offset=".53" stop-color="#144e78"/><stop offset=".85" stop-color="#fa9856"/><stop offset="1" stop-color="#164e7c"/></linearGradient>
+ <linearGradient id="khEdge"><stop stop-color="white" stop-opacity="0"/><stop offset=".23" stop-color="white"/></linearGradient>
+ <mask id="khBlend"><rect width="300" height="120" fill="url(#khEdge)"/></mask>
+ <pattern id="khGlass" width="8" height="7" patternUnits="userSpaceOnUse"><path d="M0 2h2m2 3h2" stroke="#e7f8ff" opacity=".53"/><path d="M4 2h2" stroke="#ffbd72"/></pattern>
+ <pattern id="khFloors" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 1h3" stroke="#89d9ef" stroke-width=".7"/></pattern>
+ <pattern id="khHex" width="9" height="5.2" patternUnits="userSpaceOnUse"><path d="M0 0h3l1.5 2.6L3 5.2H0L-1.5 2.6ZM4.5 2.6H7.5L9 0M7.5 2.6 9 5.2" stroke="#fff3d7" stroke-width=".75" fill="none"/></pattern>
+ </defs>
+ <g mask="url(#khBlend)"><rect width="300" height="120" fill="url(#khDusk)"/>
+ <g fill="#fff4cc">${stars}</g><path fill="#ffefbe" d="M246 13a9 9 0 1 0 8 13 10 10 0 0 1-8-13"/>
+ <path fill="#2c5572" d="M0 78 44 63 62 71 94 62 122 78 166 60 203 68 229 52 255 65 276 54 300 67V104H0Z"/>
+ ${lights}
+ <!-- 85 大樓，雙塔基座、懸跨中央塔身和天線 -->
+ <g stroke="#73cce1" stroke-width=".8" fill="url(#khTower)">
+ <path d="M168 101V46l6-5h9V23h4v-5h8v5h4v18h9l6 5v55h-17V72l-6-5-6 5v29Z"/>
+ <path d="M168 46h10l5-5v17l-5 5v38h-10Zm46 0h-10l-5-5v17l5 5v38h10Z"/>
+ <path d="M183 23h16v35l-8 7-8-7Z"/>
+ <path d="M191 18V4m-3 14V9m6 9V9" stroke="#ffc683"/>
+ <path fill="url(#khFloors)" stroke="none" d="M169 48h8v50h-8zm36 0h8v50h-8zm-21-24h14v34h-14z"/>
+ <path class="khLights" d="M169 55h8m-8 12h8m28-4h8m-8 12h8m-29-44h14m-14 8h14m-14 12h14" stroke="#ffe3a1" stroke-width="1.6"/>
+ <path stroke="#ffdf96" d="M168 46h10l5-5m31 5h-10l-5-5m-16-17h16m-22 39 8-6h12l8 6" fill="none"/>
+ </g>
+ <circle cx="191" cy="4" r="1.6" fill="#ff8563"/>
+ <!-- 海音館，斜切塔樓與六角網格 -->
+ <path fill="#245676" stroke="#ffddad" d="M47 100 56 91 71 90 81 68 105 55 120 70 106 88 122 95 137 101Z"/>
+ <path fill="url(#khHex)" d="M47 100 56 91 71 90 81 68 105 55 120 70 106 88 122 95 137 101Z"/>
+ <path d="M55 99 80 91 94 73 105 55 120 70 106 88 123 96" stroke="#fff0c4" fill="none" stroke-width="1.5"/>
+ <path d="M58 101 88 92 99 94 112 92 138 101" fill="#082e51" stroke="#7ae6ed"/>
+ <!-- 高雄展覽館，臨港的波浪形屋頂與玻璃帷幕 -->
+ <path d="M216 100V92Q236 69 255 82T300 75V101" fill="#1b6384"/>
+ <path d="M218 99H300" stroke="#ffd887" stroke-width="8" stroke-dasharray="2 2"/>
+ ${rows(4,i=>`<path d="M213 ${96-i*2}Q235 ${72-i*2} 255 ${85-i*2}T301 ${78-i*2}" stroke="${i===3?'#ffda93':'#c5f4ff'}" fill="none" stroke-width="1.25"/>`)}
+ <path d="M0 101H300" stroke="#ffda83" stroke-width="2"/><rect y="102" width="300" height="18" fill="url(#khSea)"/>
+ <g stroke-width="1.3">${waves}</g>
+ <path stroke="#ffcf84" d="M166 104h13m25 0h11m-10 3h8m-44 0h6m27 4h8m-38 1h4m-6 4h3m31 0h4M89 105h15m-12 4h10m-8 5h5" opacity=".75"/>
+ <g fill="#061e39"><path d="M119 104h29l-6 5h-19Zm6-1 4-4h9l4 4z"/><path stroke="#ffe2a2" d="M129 101h9"/></g>
+ </g></svg>`;
+}
+function fireworks(ms){
+ const burst=(x,y,size,color,start)=>`<g transform="translate(${x} ${y})"><g class="khBurst" style="animation-delay:${start-ms}ms" stroke="${color}" stroke-linecap="round">
+ ${Array.from({length:32},(_,i)=>{
+  const length=size*(i%2?.65:1);
+  return `<path transform="rotate(${11.25*i})" d="M0 -${length}v4m0 3v1" stroke-width="1.45"/>`
+ }).join('')}</g></g>`;
+ return `<svg class="khCity khShow" viewBox="0 0 300 120" preserveAspectRatio="none" aria-hidden="true">${burst(91,34,32,'#ffdf8f',0)}${burst(240,44,31,'#91f4ff',390)}${burst(147,24,22,'#ffad89',850)}${burst(75,47,31,'#abfafa',1330)}${burst(225,34,34,'#ffe098',1700)}</svg>`;
+}
+function updateHarbour(){
+ clearTimeout(nyTimer);
+ const cap=$('.deskcap');
+ if(!cap||document.hidden)return;
+ const now=Date.now(),left=nyZero-now;
+ // 保持開啟跨日時，只校正橫幅日期，不打斷銷售正在輸入的資料。
+ if(cap.dataset.day!==today()){
+  cap.dataset.day=today();
+  cap.querySelector('.deskdate').textContent=deskDay()+'　·　'+mine();
+ }
+ let banner=cap.querySelector('.khBanner');
+ if(now<nyStart||now>=nyEnd){
+  if(banner){banner.remove();cap.classList.remove('khSeason')}
+  if(now<nyStart&&nyStart-now<2147483647)nyTimer=setTimeout(updateHarbour,nyStart-now);
+  return;
+ }
+ if(!banner){
+  cap.classList.add('khSeason');
+  banner=document.createElement('div');banner.className='khBanner';
+  banner.innerHTML=harbour()+'<div class="khCopy"><span class="khLabel"></span><div class="khClock" role="timer" aria-live="off"></div></div>';
+  cap.append(banner);
+ }
+ const final=left>0&&left<=10000;
+ const mode=left<=0?'greet':final?'last':'count';
+ const clock=banner.querySelector('.khClock');
+ if(banner.dataset.phase!==mode){
+  banner.dataset.phase=mode;
+  banner.querySelector('.khLabel').textContent=left<=0?'新年快樂':'港都迎新 · 2027';
+ }
+ if(left>0){
+  const t=Math.ceil(left/1000);
+  const two=n=>String(Math.floor(n)%60).padStart(2,'0');
+  clock.innerHTML=final?`<strong>${t}</strong> 秒`:
+   `<b>${Math.floor(t/86400)}</b>天 <b>${two((t%86400)/3600)}</b>時 <b>${two(t/60)}</b>分 <b>${two(t)}</b>秒`;
+  nyTimer=setTimeout(updateHarbour,left%1000||1000);
+ }else{
+  clock.textContent='高雄，早安 2027';
+  const show=banner.querySelector('.khShow');
+  if(left>-3000&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+   if(!show)banner.insertAdjacentHTML('beforeend',fireworks(-left));
+  }else show?.remove();
+  nyTimer=setTimeout(updateHarbour,(left>-3000?3000:86400000)+left);
+ }
+}
+document.addEventListener('visibilitychange',updateHarbour);
+window.addEventListener('pageshow',updateHarbour);
+window.addEventListener('pagehide',()=>clearTimeout(nyTimer));
+
+
 function home(){
  const all=agenda(),late=all.filter(r=>r.date<today()).length,next=all.find(r=>r.kind==='visit'&&r.date===today());
  const shown=all.filter(r=>filter==='all'||filter===r.kind);
  if(shown.length&&!shown.some(r=>r.p?.personId===current))current=shown.find(r=>r.p)?.p?.personId||'';
  const metrics=Object.entries(types).map(([k,[title,i]])=>'<button class="stat" data-do="filter" data-id="'+k+'" aria-pressed="'+(filter===k)+'"><span class="iconbox '+(k==='deal'?'sign':k)+'">'+ico(i,'lg')+'</span><span class="caption">'+title+'</span><b class="statN">'+all.filter(r=>r.kind===k).length+'</b></button>').join('');
  const title=next?'待到場 '+next.time+'　'+next.name:'尚無其他當日預約';
- const tm=new Date(today()+'T12:00:00Z'),date=(tm.getUTCMonth()+1)+' 月 '+tm.getUTCDate()+' 日　星期'+'日一二三四五六'[tm.getUTCDay()];
+ const date=deskDay();
  const count=unfinished().length;
  return `<section class="paperdesk">
- <div class="deskcap"><div><div class="deskdate">${date}　·　${e(mine())}</div><h1>接待登記單</h1></div>
+ <div class="deskcap" data-day="${today()}"><div><div class="deskdate">${date}　·　${e(mine())}</div><h1>接待登記單</h1></div>
  <img src="${sky}" alt=""></div>
  <div class="paperbody">
  <div class="mainActions">
