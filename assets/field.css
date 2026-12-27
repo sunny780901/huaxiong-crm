@@ -277,29 +277,46 @@ body:before,body:after{display:none}
 .deskcap.khSeason{background:linear-gradient(110deg,#061a35,#09345a 76%,#134c70)}
 .khSeason>img{display:none}
 .khBanner,.khCity{position:absolute;inset:0;pointer-events:none}
-.khCity{left:auto;display:block;height:100%;width:min(54%,280px)}
+.khCity{left:auto;display:block;height:100%;width:min(56%,246px)}
 .khCopy{position:absolute;left:35%;top:50%;transform:translateY(-50%);white-space:nowrap}
 .khLabel{display:block;color:#ffdb93;font-size:14px;line-height:1.35;font-weight:650;letter-spacing:.13em}
 .khClock{font-size:13px;line-height:1.3;color:#e6f6ff;font-variant-numeric:tabular-nums}
-.khClock b,.khClock strong{font-family:Arial,sans-serif;font-size:25px;line-height:1.2;color:white;margin-right:2px}
-.khClock strong{font-size:34px;line-height:1;color:#ffdf97}
+.khClock b{font-family:Arial,sans-serif;font-size:25px;line-height:1.2;color:white;margin-right:2px}
 .khBanner[data-phase=greet] .khClock{font-size:24px;font-weight:700}
-.khLights{animation:khWindow 3.8s ease-in-out infinite alternate}
-@keyframes khWindow{from{opacity:.42}to{opacity:1}}
-.khBurst{opacity:0;animation:khBloom 1300ms cubic-bezier(.12,.64,.37,1) both}
-@keyframes khBloom{0%{transform:translateY(10px) scale(.04);opacity:0}15%{opacity:1}54%{opacity:.98}100%{transform:translateY(8px) scale(1);opacity:0}}
+/* 演出節拍 0–3 秒高流、3–6 秒主塔、6–9 秒摩天輪、9–12 秒合亮。 */
+.khCity .kmCell{animation:kmWash 12s ease-in-out infinite both}
+.khCity .kmWave{stroke-dasharray:35 147;animation:kmWave 12s linear infinite}
+.khCity .kmRise{animation:kmRise 12s linear infinite}
+.khCity .kmGold{animation:kmGold 12s ease-in-out infinite}
+.khCity .kmSpin,.khCity .kmCab{transform-origin:0 0;animation:kmSpin 72s linear infinite}
+.khCity .kmCab{animation-direction:reverse}
+.khCity .kmChase{animation:kmChase 12s linear infinite}
+.khCity .kmRainbow{animation:kmRainbow 12s ease-in-out infinite}
+.khCity .kmRay{transform-origin:50% 100%;transform-box:fill-box;animation:kmRay 12s ease-in-out infinite}
+.khCity .kmRight{animation-direction:reverse}
+@keyframes kmWash{0%,22%,72%,100%{opacity:.14}8%,14%,82%,89%{opacity:.96}}
+@keyframes kmWave{0%{stroke-dashoffset:0}27%,74%{stroke-dashoffset:-182}100%{stroke-dashoffset:-364}}
+@keyframes kmRise{0%,24%{transform:translateY(0)}52%,100%{transform:translateY(-176px)}}
+@keyframes kmGold{0%,32%,57%,72%,100%{opacity:.05}45%,81%,93%{opacity:1}}
+@keyframes kmSpin{to{transform:rotate(360deg)}}
+@keyframes kmChase{0%,48%{opacity:0;stroke-dashoffset:0}54%{opacity:1}91%{opacity:1}100%{opacity:0;stroke-dashoffset:-452.4}}
+@keyframes kmRainbow{0%,50%,100%{opacity:.15}60%,88%{opacity:.95}}
+@keyframes kmRay{0%,100%{opacity:.16;transform:rotate(-16deg)}22%{opacity:.69;transform:rotate(18deg)}52%{opacity:.25;transform:rotate(-10deg)}84%{opacity:.85;transform:rotate(11deg)}}
 @media(max-width:779px){
  .khSeason h1{clip-path:inset(100%)}
- .khSeason .deskdate{transform:translateY(-7px)}
+ .khSeason .deskdate{transform:translateY(-7px);text-shadow:0 1px 3px #071731}
  .khCopy{left:20px;top:auto;transform:none;bottom:9px}
  .khLabel{font-size:13px;letter-spacing:.12em}
  .khClock{font-size:12px}
  .khClock b{font-size:clamp(16px,5.1vw,22px)}
- .khClock strong{font-size:28px}
- .khBanner[data-phase=greet] .khClock{font-size:clamp(17px,5vw,22px)}
+  .khBanner[data-phase=greet] .khClock{font-size:clamp(17px,5vw,22px)}
 }
 @media(max-width:380px){
  .khSeason .khCopy{left:14px}
- .khCity{width:51%}
+ .khCity{width:54%}
 }
-@media(prefers-reduced-motion:reduce){.khLights,.khBurst{animation:none}.khShow{display:none}}
+@media(prefers-reduced-motion:reduce){
+ .khCity *{animation:none!important}
+ .khCity .kmCell,.khCity .kmGold,.khCity .kmRainbow,.khCity .kmRay{opacity:.32}
+ .khCity .kmChase,.khCity .kmRise,.khCity .kmWave{display:none}
+}
